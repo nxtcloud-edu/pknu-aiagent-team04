@@ -68,7 +68,42 @@
         <textarea id="export-preview" readonly rows="8" hidden></textarea>
       </div>
 
-      <div id="time-vote-section">
+      <div id="settlement-section" hidden>
+        <h3>정산 현황</h3>
+        <p id="settlement-received-at" class="muted"></p>
+
+        <div id="settlement-account-box" class="slot-card">
+          <strong>입금 계좌</strong>
+          <div id="settlement-account-row" class="account-row">
+            <span id="settlement-account-text"></span>
+            <button id="copy-account-btn" type="button" hidden>계좌번호 복사</button>
+          </div>
+          <span id="copy-account-msg" class="muted"></span>
+        </div>
+
+        <div class="slot-form">
+          <h4>내 정산 보기</h4>
+          <label>내 이름 선택
+            <select id="settlement-name-select"></select>
+          </label>
+          <div id="my-settlement-card" class="slot-card" hidden>
+            <div class="slot-header">
+              <strong id="my-settlement-amount" class="settlement-amount"></strong>
+              <span id="my-settlement-status" class="badge"></span>
+            </div>
+            <ul id="my-settlement-items" class="settlement-items"></ul>
+          </div>
+          <p id="settlement-error" class="error" role="alert"></p>
+        </div>
+
+        <h4>전체 정산 현황</h4>
+        <p id="settlement-progress" class="muted"></p>
+        <ul id="settlement-members-list" class="slot-list"></ul>
+      </div>
+
+      <details id="vote-results-details" class="confirm-details" open>
+        <summary id="vote-results-summary" class="confirm-summary" hidden>이전 시간·장소 투표 결과 보기</summary>
+        <div id="time-vote-section">
         <h3>시간 투표</h3>
 
         <form id="add-slot-form" class="slot-form" hidden>
@@ -99,6 +134,7 @@
         <p id="place-error" class="error" role="alert"></p>
         <ul id="places-list" class="slot-list"></ul>
       </div>
+      </details>
 
       <div id="confirm-section" hidden>
         <details id="confirm-details" class="confirm-details">

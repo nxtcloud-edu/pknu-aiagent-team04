@@ -1,5 +1,6 @@
 # DB 연결과 조회를 모은 파일. 접속 정보는 3tier/server/.env에서 읽습니다.
 # 지금은 SQLite만 됩니다. MySQL(RDS)로 바꿀 때는 이 파일만 고칩니다.
+import json
 import os
 import sqlite3
 from datetime import datetime, timedelta
@@ -74,6 +75,7 @@ def init_db():
             # 이전 단계에서 만든 DB 파일에도 새 칸을 안전하게 더합니다.
             cols = {r["name"] for r in conn.execute("PRAGMA table_info(meetings)").fetchall()}
             migrations = {
+                "bank_account": "ALTER TABLE meetings ADD COLUMN bank_account VARCHAR(100)",
                 "confirmed_time": "ALTER TABLE meetings ADD COLUMN confirmed_time VARCHAR(30)",
                 "confirmed_place": "ALTER TABLE meetings ADD COLUMN confirmed_place VARCHAR(100)",
                 "pin_fail_count": "ALTER TABLE meetings ADD COLUMN pin_fail_count INTEGER NOT NULL DEFAULT 0",
@@ -448,3 +450,246 @@ def export_meeting(code):
         "expenses": [],
         "member_summary": [],
     }
+
+
+class InvalidSettlement(Exception):
+    pass
+
+
+def _is_int(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def save_settlement(code, expenses, member_summary, bank_account=None):
+    """정산 결과를 검증해 저장합니다. 재전송 시 금액이 같은 사람은 입금 상태를 유지합니다."""
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    conn = _connect()
+    try:
+        meeting = conn.execute(
+            "SELECT organizer FROM meetings WHERE code = ?", (code,)
+        ).fetchone()
+        if meeting is None:
+            return None
+
+        organizer = meeting["organizer"]
+        participants = [
+            r["nickname"]
+            for r in conn.execute(
+                "SELECT nickname FROM participants WHERE meeting_code = ? ORDER BY id",
+                (code,),
+            ).fetchall()
+        ]
+        participant_set = set(participants)
+
+        if not isinstance(expenses, list) or not expenses:
+            raise InvalidSettlement("expenses는 1개 이상의 목록이어야 합니다.")
+        if not isinstance(member_summary, list) or not member_summary:
+            raise InvalidSettlement("member_summary는 1개 이상의 목록이어야 합니다.")
+
+        expected_due = {name: 0 for name in participants}
+        cleaned_expenses = []
+        for exp in expenses:
+            if not isinstance(exp, dict):
+                raise InvalidSettlement("지출 항목 형식이 올바르지 않습니다.")
+            item = exp.get("item")
+            total_amount = exp.get("total_amount")
+            targets = exp.get("targets")
+            per_person = exp.get("per_person_amount")
+
+            if not isinstance(item, str) or not item.strip() or len(item.strip()) > 100:
+                raise InvalidSettlement("사용처 이름을 1~100자로 적어 주세요.")
+            if not _is_int(total_amount) or total_amount <= 0:
+                raise InvalidSettlement("총금액은 0보다 큰 정수여야 합니다.")
+            if not isinstance(targets, list) or not targets:
+                raise InvalidSettlement("참여자 목록(targets)이 비어 있거나 목록이 아닙니다.")
+            for name in targets:
+                if not isinstance(name, str) or not name.strip():
+                    raise InvalidSettlement("참여자 이름(targets)은 빈 문자열이 아닌 문자열이어야 합니다.")
+                if name not in participant_set:
+                    raise InvalidSettlement(f"명단에 없는 이름입니다: {name}")
+            if len(set(targets)) != len(targets):
+                raise InvalidSettlement("참여자 목록에 중복된 이름이 있습니다.")
+
+            calc_per_person = (total_amount + len(targets) - 1) // len(targets)
+            if not _is_int(per_person) or per_person != calc_per_person:
+                raise InvalidSettlement(
+                    f"1인당 금액이 올림 계산({calc_per_person}원)과 다릅니다: {item.strip()}"
+                )
+
+            for name in targets:
+                expected_due[name] += per_person
+
+            cleaned_expenses.append({
+                "item": item.strip(),
+                "total_amount": total_amount,
+                "targets": list(targets),
+                "per_person_amount": per_person,
+            })
+
+        seen_members = set()
+        cleaned_members = []
+        for member in member_summary:
+            if not isinstance(member, dict):
+                raise InvalidSettlement("member_summary 형식이 올바르지 않습니다.")
+            name = member.get("name")
+            total_due = member.get("total_due")
+            paid = member.get("paid")
+            if not isinstance(name, str) or not name.strip():
+                raise InvalidSettlement("참여자 이름(name)은 빈 문자열이 아닌 문자열이어야 합니다.")
+            if name not in participant_set:
+                raise InvalidSettlement(f"명단에 없는 이름입니다: {name}")
+            if name in seen_members:
+                raise InvalidSettlement(f"member_summary에 중복된 이름이 있습니다: {name}")
+            if not _is_int(total_due) or total_due < 0:
+                raise InvalidSettlement("낼 금액은 0 이상의 정수여야 합니다.")
+            if not isinstance(paid, bool):
+                raise InvalidSettlement("paid는 true 또는 false여야 합니다.")
+            if total_due != expected_due[name]:
+                raise InvalidSettlement(
+                    f"{name}님의 합계 금액({total_due}원)이 사용처 합산({expected_due[name]}원)과 다릅니다."
+                )
+            seen_members.add(name)
+            cleaned_members.append({"name": name, "total_due": total_due, "paid": paid})
+
+        for name, due in expected_due.items():
+            if due > 0 and name not in seen_members:
+                raise InvalidSettlement(f"{name}님이 member_summary에서 빠졌습니다.")
+
+        old_rows = conn.execute(
+            "SELECT name, total_due, paid FROM settlement_members WHERE meeting_code = ?",
+            (code,),
+        ).fetchall()
+        old_map = {r["name"]: (r["total_due"], bool(r["paid"])) for r in old_rows}
+
+        final_members = []
+        for m in cleaned_members:
+            name = m["name"]
+            total_due = m["total_due"]
+            if name == organizer:
+                paid = True
+            elif name in old_map:
+                old_due, old_paid = old_map[name]
+                paid = old_paid if old_due == total_due else False
+            else:
+                paid = m["paid"]
+            final_members.append({"name": name, "total_due": total_due, "paid": paid})
+
+        with conn:
+            if isinstance(bank_account, str):
+                conn.execute(
+                    "UPDATE meetings SET bank_account = ? WHERE code = ?",
+                    (bank_account.strip() or None, code),
+                )
+            conn.execute(
+                "INSERT INTO settlements (meeting_code, received_at) VALUES (?, ?) "
+                "ON CONFLICT(meeting_code) DO UPDATE SET received_at = excluded.received_at",
+                (code, now),
+            )
+            conn.execute("DELETE FROM settlement_items WHERE meeting_code = ?", (code,))
+            conn.execute("DELETE FROM settlement_members WHERE meeting_code = ?", (code,))
+            for exp in cleaned_expenses:
+                conn.execute(
+                    "INSERT INTO settlement_items "
+                    "(meeting_code, item, total_amount, targets_json, per_person_amount) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (
+                        code,
+                        exp["item"],
+                        exp["total_amount"],
+                        json.dumps(exp["targets"], ensure_ascii=False),
+                        exp["per_person_amount"],
+                    ),
+                )
+            for m in final_members:
+                conn.execute(
+                    "INSERT INTO settlement_members (meeting_code, name, total_due, paid) "
+                    "VALUES (?, ?, ?, ?)",
+                    (code, m["name"], m["total_due"], 1 if m["paid"] else 0),
+                )
+
+        return get_settlement(code)
+    finally:
+        conn.close()
+
+
+def get_settlement(code, name=None):
+    """정산 현황을 돌려줍니다. name이 있으면 해당 참여자의 내 정산을 함께 돌려줍니다."""
+    conn = _connect()
+    try:
+        meeting = conn.execute(
+            "SELECT code, title, organizer, bank_account FROM meetings WHERE code = ?",
+            (code,),
+        ).fetchone()
+        if meeting is None:
+            return None
+
+        settlement = conn.execute(
+            "SELECT received_at FROM settlements WHERE meeting_code = ?",
+            (code,),
+        ).fetchone()
+        if settlement is None:
+            return False
+
+        item_rows = conn.execute(
+            "SELECT item, total_amount, targets_json, per_person_amount "
+            "FROM settlement_items WHERE meeting_code = ? ORDER BY id",
+            (code,),
+        ).fetchall()
+        member_rows = conn.execute(
+            "SELECT name, total_due, paid FROM settlement_members "
+            "WHERE meeting_code = ? ORDER BY id",
+            (code,),
+        ).fetchall()
+
+        expenses = [
+            {
+                "item": r["item"],
+                "total_amount": r["total_amount"],
+                "targets": json.loads(r["targets_json"]),
+                "per_person_amount": r["per_person_amount"],
+            }
+            for r in item_rows
+        ]
+        member_summary = [
+            {
+                "name": r["name"],
+                "total_due": r["total_due"],
+                "paid": bool(r["paid"]),
+            }
+            for r in member_rows
+        ]
+
+        my_settlement = None
+        if name is not None:
+            participants = {
+                r["nickname"]
+                for r in conn.execute(
+                    "SELECT nickname FROM participants WHERE meeting_code = ?",
+                    (code,),
+                ).fetchall()
+            }
+            if name not in participants:
+                raise InvalidSettlement(f"명단에 없는 이름입니다: {name}")
+
+            member_info = next((m for m in member_summary if m["name"] == name), None)
+            my_items = [exp for exp in expenses if name in exp["targets"]]
+            my_settlement = {
+                "name": name,
+                "is_organizer": name == meeting["organizer"],
+                "total_due": member_info["total_due"] if member_info else 0,
+                "paid": member_info["paid"] if member_info else (name == meeting["organizer"]),
+                "items": my_items,
+            }
+
+        return {
+            "meeting_code": meeting["code"],
+            "title": meeting["title"],
+            "organizer": meeting["organizer"],
+            "bank_account": meeting["bank_account"],
+            "received_at": settlement["received_at"],
+            "expenses": expenses,
+            "member_summary": member_summary,
+            "my_settlement": my_settlement,
+        }
+    finally:
+        conn.close()
