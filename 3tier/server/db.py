@@ -693,3 +693,54 @@ def get_settlement(code, name=None):
         }
     finally:
         conn.close()
+
+
+def update_bank_account(code, bank_account):
+    """모임의 입금 계좌번호를 저장합니다. 모임이 없으면 None."""
+    conn = _connect()
+    try:
+        row = conn.execute("SELECT 1 FROM meetings WHERE code = ?", (code,)).fetchone()
+        if row is None:
+            return None
+        with conn:
+            conn.execute(
+                "UPDATE meetings SET bank_account = ? WHERE code = ?",
+                (bank_account, code),
+            )
+        return {"meeting_code": code, "bank_account": bank_account}
+    finally:
+        conn.close()
+
+
+def update_payment_status(code, name, paid):
+    """참여자의 입금 여부를 바꿉니다. 총무 본인이거나 정산 대상이 아니면 InvalidSettlement."""
+    conn = _connect()
+    try:
+        meeting = conn.execute(
+            "SELECT organizer FROM meetings WHERE code = ?", (code,)
+        ).fetchone()
+        if meeting is None:
+            return None
+        settlement = conn.execute(
+            "SELECT 1 FROM settlements WHERE meeting_code = ?", (code,)
+        ).fetchone()
+        if settlement is None:
+            return False
+        if name == meeting["organizer"]:
+            raise InvalidSettlement("총무 본인은 입금 대상이 아닙니다.")
+
+        member = conn.execute(
+            "SELECT 1 FROM settlement_members WHERE meeting_code = ? AND name = ?",
+            (code, name),
+        ).fetchone()
+        if member is None:
+            raise InvalidSettlement(f"정산 대상에 없는 이름입니다: {name}")
+
+        with conn:
+            conn.execute(
+                "UPDATE settlement_members SET paid = ? WHERE meeting_code = ? AND name = ?",
+                (1 if paid else 0, code, name),
+            )
+        return get_settlement(code)
+    finally:
+        conn.close()

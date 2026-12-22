@@ -82,3 +82,21 @@ export function getSettlement(code, name) {
   const query = name ? "?name=" + encodeURIComponent(name) : "";
   return request("GET", "/api/meetings/" + encodeURIComponent(code) + "/settlement" + query);
 }
+
+export function updateBankAccount(code, pin, bankAccount) {
+  return request(
+    "PATCH",
+    "/api/meetings/" + encodeURIComponent(code) + "/bank-account",
+    { bank_account: bankAccount },
+    { "X-Meeting-Pin": pin }
+  );
+}
+
+export function updatePayment(code, pin, name, paid) {
+  return request(
+    "PATCH",
+    "/api/meetings/" + encodeURIComponent(code) + "/payments",
+    { name, paid },
+    { "X-Meeting-Pin": pin }
+  );
+}

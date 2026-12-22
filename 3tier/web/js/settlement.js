@@ -1,4 +1,5 @@
 // 내 정산 보기 및 정산 현황판 화면. 5단계.
+import { renderAdmin, resetAdminState } from "./admin.js";
 import { getSettlement } from "./api.js";
 
 const $ = (id) => document.getElementById(id);
@@ -6,6 +7,7 @@ const $ = (id) => document.getElementById(id);
 let currentCode = null;
 let currentOrganizer = null;
 let currentParticipants = [];
+let currentMine = null;
 let lastCode = null;
 
 function formatWon(amount) {
@@ -126,17 +128,15 @@ function renderSummary(data, selectedName) {
     select.value = prev;
   }
 
-  // 정산이 등록된 상태에서는 아래쪽 시간·장소 투표 영역을 접어 둡니다.
-  $("vote-results-summary").hidden = false;
-  $("vote-results-details").open = false;
-
   renderMyDetail(data);
+  renderAdmin(data, currentMine);
 }
 
 export function resetSettlementState() {
   currentCode = null;
   currentOrganizer = null;
   currentParticipants = [];
+  currentMine = null;
   lastCode = null;
   $("settlement-section").hidden = true;
   $("settlement-received-at").textContent = "";
@@ -148,8 +148,7 @@ export function resetSettlementState() {
   $("settlement-name-select").replaceChildren();
   $("my-settlement-card").hidden = true;
   $("settlement-members-list").replaceChildren();
-  $("vote-results-summary").hidden = true;
-  $("vote-results-details").open = true;
+  resetAdminState();
 }
 
 export function initSettlement() {
@@ -194,6 +193,7 @@ export async function loadSettlement(meeting, mine) {
   currentCode = meeting.meeting_code;
   currentOrganizer = meeting.organizer;
   currentParticipants = meeting.participants || [];
+  currentMine = mine;
 
   const defaultName =
     (mine && mine.nickname) ||

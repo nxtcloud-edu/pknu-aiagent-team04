@@ -1,5 +1,6 @@
 /* nice_meet 웹 화면의 모양. 밝은 달력 느낌, 입금 완료는 초록(나중에 사용). */
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;

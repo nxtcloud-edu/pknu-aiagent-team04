@@ -28,7 +28,7 @@
       <h2>모임을 만들었습니다</h2>
       <p>모임 코드: <strong id="created-code"></strong></p>
       <p>PIN: <strong id="created-pin" class="pin"></strong></p>
-      <p class="warn">PIN은 지금만 보입니다. 확정할 때 필요하니 꼭 적어 두세요.</p>
+      <p class="warn">이 브라우저에는 PIN이 자동 저장됩니다. 다른 기기에서 쓸 때를 대비해 적어 두세요.</p>
       <label>초대 링크
         <input id="created-link" readonly>
       </label>
@@ -50,23 +50,35 @@
         <button type="submit">참여하기</button>
       </form>
       <p id="me" hidden>참여 중: <strong id="me-name"></strong></p>
+      <div id="organizer-pin-box" class="slot-card" hidden>
+        <div class="slot-header">
+          <span>총무 PIN: <strong id="organizer-pin-value">****</strong></span>
+          <div class="vote-buttons">
+            <button id="toggle-pin-btn" type="button" class="vote-btn">보기</button>
+            <button id="copy-pin-btn" type="button" class="vote-btn">PIN 복사</button>
+          </div>
+        </div>
+        <span id="copy-pin-msg" class="muted"></span>
+      </div>
       <p id="join-error" class="error" role="alert"></p>
 
       <p id="confirmed-time-banner" class="confirmed-banner" hidden></p>
 
-      <div id="export-section" class="slot-form" hidden>
-        <h4>총무 비서용 결과 내보내기</h4>
-        <label>총무 PIN (4자리)
-          <input id="export-pin" type="password" inputmode="numeric" maxlength="4" placeholder="4자리 숫자">
-        </label>
-        <div class="export-buttons">
-          <button id="copy-export-btn" type="button">결과 JSON 복사</button>
-          <button id="download-export-btn" type="button">JSON 파일 다운로드</button>
+      <details id="export-details" class="confirm-details" hidden>
+        <summary class="confirm-summary">총무 비서용 결과 내보내기</summary>
+        <div id="export-section" class="slot-form">
+          <label>총무 PIN (4자리)
+            <input id="export-pin" type="password" inputmode="numeric" maxlength="4" placeholder="4자리 숫자">
+          </label>
+          <div class="export-buttons">
+            <button id="copy-export-btn" type="button">결과 JSON 복사</button>
+            <button id="download-export-btn" type="button">JSON 파일 다운로드</button>
+          </div>
+          <span id="export-msg" class="muted"></span>
+          <p id="export-error" class="error" role="alert"></p>
+          <textarea id="export-preview" readonly rows="8" hidden></textarea>
         </div>
-        <span id="export-msg" class="muted"></span>
-        <p id="export-error" class="error" role="alert"></p>
-        <textarea id="export-preview" readonly rows="8" hidden></textarea>
-      </div>
+      </details>
 
       <div id="settlement-section" hidden>
         <h3>정산 현황</h3>
@@ -99,6 +111,25 @@
         <h4>전체 정산 현황</h4>
         <p id="settlement-progress" class="muted"></p>
         <ul id="settlement-members-list" class="slot-list"></ul>
+
+        <details id="admin-settlement-details" class="confirm-details">
+          <summary class="confirm-summary">총무 관리 (계좌번호 · 입금 체크)</summary>
+          <div class="slot-form">
+            <label>총무 PIN (4자리)
+              <input id="admin-pin" type="password" inputmode="numeric" maxlength="4" placeholder="4자리 숫자">
+            </label>
+            <form id="admin-account-form">
+              <label>입금 계좌번호
+                <input id="admin-bank-account" maxlength="100" required placeholder="예: 카카오뱅크 3333-01-1234567">
+              </label>
+              <button type="submit">계좌번호 저장</button>
+              <span id="admin-account-msg" class="muted"></span>
+            </form>
+            <h4>입금 체크</h4>
+            <ul id="admin-payments-list" class="slot-list"></ul>
+            <p id="admin-error" class="error" role="alert"></p>
+          </div>
+        </details>
       </div>
 
       <details id="vote-results-details" class="confirm-details" open>

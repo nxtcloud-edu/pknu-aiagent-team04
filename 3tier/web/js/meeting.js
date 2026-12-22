@@ -1,4 +1,5 @@
 // 모임 만들기와 닉네임 참여 화면. 주소가 #/meet/<코드>이면 참여 화면, 아니면 만들기 화면입니다.
+import { initAdmin } from "./admin.js";
 import { createMeeting, getMeeting, joinMeeting } from "./api.js";
 import { initSettlement, loadSettlement, resetSettlementState } from "./settlement.js";
 import { initTimeVote, renderTimeVote, resetVoteState } from "./vote.js";
@@ -57,6 +58,56 @@ $("go-meeting").addEventListener("click", () => {
 
 // ---- 참여 ----
 let currentCode = null;
+let currentPin = null;
+let pinVisible = false;
+
+function resetPinBox() {
+  currentPin = null;
+  pinVisible = false;
+  $("organizer-pin-box").hidden = true;
+  $("organizer-pin-value").textContent = "****";
+  $("toggle-pin-btn").textContent = "보기";
+  $("copy-pin-msg").textContent = "";
+}
+
+function copyPinFallback(text) {
+  const temp = document.createElement("textarea");
+  temp.value = text;
+  temp.setAttribute("readonly", "");
+  temp.style.position = "fixed";
+  temp.style.left = "-9999px";
+  document.body.append(temp);
+  temp.select();
+  const ok = document.execCommand("copy");
+  temp.remove();
+  return ok;
+}
+
+$("toggle-pin-btn").addEventListener("click", () => {
+  if (!currentPin) return;
+  pinVisible = !pinVisible;
+  $("organizer-pin-value").textContent = pinVisible ? currentPin : "****";
+  $("toggle-pin-btn").textContent = pinVisible ? "숨기기" : "보기";
+});
+
+$("copy-pin-btn").addEventListener("click", async () => {
+  if (!currentPin) return;
+  let copied = false;
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(currentPin);
+      copied = true;
+    } catch (_) {
+      copied = false;
+    }
+  }
+  if (!copied) {
+    copied = copyPinFallback(currentPin);
+  }
+  $("copy-pin-msg").textContent = copied
+    ? "PIN을 복사했습니다."
+    : "보기 버튼을 눌러 직접 복사해 주세요.";
+});
 
 function renderMeeting(m) {
   $("join-title").textContent = m.title;
@@ -82,10 +133,26 @@ function renderMine(code) {
   $("join-form").hidden = mine !== null;
   $("me").hidden = mine === null;
   if (mine) $("me-name").textContent = mine.nickname;
+
+  if (mine && mine.pin) {
+    if (currentPin !== mine.pin) {
+      pinVisible = false;
+      $("organizer-pin-value").textContent = "****";
+      $("toggle-pin-btn").textContent = "보기";
+    }
+    currentPin = mine.pin;
+    $("organizer-pin-box").hidden = false;
+    $("copy-pin-msg").textContent = "";
+  } else {
+    resetPinBox();
+  }
   return mine;
 }
 
 async function openMeeting(code) {
+  if (currentCode !== code) {
+    resetPinBox();
+  }
   currentCode = code;
   setError("join-error", "");
   try {
@@ -124,6 +191,7 @@ function route() {
   if (match) {
     openMeeting(match[1]);
   } else {
+    resetPinBox();
     resetVoteState();
     resetSettlementState();
     show("view-create");
@@ -132,5 +200,6 @@ function route() {
 
 initTimeVote(openMeeting);
 initSettlement();
+initAdmin(openMeeting);
 window.addEventListener("hashchange", route);
 route();

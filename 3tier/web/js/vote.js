@@ -274,6 +274,8 @@ export function resetVoteState() {
   currentMeeting = null;
   currentMine = null;
   lastMeetingCode = null;
+  $("export-details").open = false;
+  $("export-details").hidden = true;
   $("export-preview").value = "";
   $("export-preview").hidden = true;
   $("export-pin").value = "";
@@ -282,6 +284,8 @@ export function resetVoteState() {
   $("slot-time").value = "";
   $("place-name").value = "";
   $("confirm-details").open = false;
+  $("vote-results-summary").hidden = true;
+  $("vote-results-details").open = true;
   setVoteError("");
   setPlaceError("");
   setConfirmError("");
@@ -308,11 +312,15 @@ export function renderTimeVote(meeting, mine) {
       "(확정 후에는 투표를 바꿀 수 없습니다)";
   }
 
-  $("export-section").hidden = !isConfirmed;
+  $("export-details").hidden = !isConfirmed;
   setExportMessage("", "");
   if (isConfirmed && mine && mine.pin && !$("export-pin").value) {
     $("export-pin").value = mine.pin;
   }
+
+  // 시간·장소가 확정된 이후에는 투표 영역을 토글로 접어 둡니다.
+  $("vote-results-summary").hidden = !isConfirmed;
+  $("vote-results-details").open = !isConfirmed;
 
   $("add-slot-form").hidden = !mine || isConfirmed;
 
