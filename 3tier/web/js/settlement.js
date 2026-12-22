@@ -5,6 +5,7 @@ const $ = (id) => document.getElementById(id);
 
 let currentCode = null;
 let currentOrganizer = null;
+let currentParticipants = [];
 let lastCode = null;
 
 function formatWon(amount) {
@@ -86,6 +87,11 @@ function renderSummary(data, selectedName) {
     copyBtn.hidden = true;
   }
 
+  const targets = (data.member_summary || []).filter((m) => m.name !== data.organizer);
+  const paidCount = targets.filter((m) => m.paid).length;
+  $("settlement-progress").textContent =
+    `총무 제외 ${targets.length}명 중 ${paidCount}명 입금 완료`;
+
   const membersList = $("settlement-members-list");
   membersList.replaceChildren();
   for (const m of data.member_summary || []) {
@@ -104,7 +110,9 @@ function renderSummary(data, selectedName) {
 
   const select = $("settlement-name-select");
   const prev = select.value;
-  const names = (data.member_summary || []).map((m) => m.name);
+  const names = currentParticipants.length > 0
+    ? currentParticipants
+    : (data.member_summary || []).map((m) => m.name);
   select.replaceChildren();
   for (const name of names) {
     const opt = document.createElement("option");
@@ -118,19 +126,30 @@ function renderSummary(data, selectedName) {
     select.value = prev;
   }
 
+  // 정산이 등록된 상태에서는 아래쪽 시간·장소 투표 영역을 접어 둡니다.
+  $("vote-results-summary").hidden = false;
+  $("vote-results-details").open = false;
+
   renderMyDetail(data);
 }
 
 export function resetSettlementState() {
   currentCode = null;
   currentOrganizer = null;
+  currentParticipants = [];
   lastCode = null;
   $("settlement-section").hidden = true;
+  $("settlement-received-at").textContent = "";
+  $("settlement-account-text").textContent = "";
+  $("copy-account-btn").hidden = true;
+  $("settlement-progress").textContent = "";
   $("settlement-error").textContent = "";
   $("copy-account-msg").textContent = "";
   $("settlement-name-select").replaceChildren();
   $("my-settlement-card").hidden = true;
   $("settlement-members-list").replaceChildren();
+  $("vote-results-summary").hidden = true;
+  $("vote-results-details").open = true;
 }
 
 export function initSettlement() {
@@ -174,6 +193,7 @@ export async function loadSettlement(meeting, mine) {
   }
   currentCode = meeting.meeting_code;
   currentOrganizer = meeting.organizer;
+  currentParticipants = meeting.participants || [];
 
   const defaultName =
     (mine && mine.nickname) ||
