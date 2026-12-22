@@ -224,6 +224,94 @@ class SettlementTestCase(unittest.TestCase):
         self.assertFalse(members["지연"]["paid"])    # 금액 변경 -> 미입금으로 초기화
         self.assertTrue(members["총무"]["paid"])     # 총무 -> 항상 true
 
+    def test_empty_settlement_rejected_and_keeps_existing(self):
+        valid = {
+            "expenses": [
+                {
+                    "item": "1차",
+                    "total_amount": 10000,
+                    "targets": ["민수", "총무"],
+                    "per_person_amount": 5000,
+                }
+            ],
+            "member_summary": [
+                {"name": "민수", "total_due": 5000, "paid": False},
+                {"name": "총무", "total_due": 5000, "paid": True},
+            ],
+        }
+        self.assertEqual(
+            self.client.post(
+                f"/api/meetings/{self.code}/settlement",
+                headers={"X-Meeting-Pin": self.pin},
+                json=valid,
+            ).status_code,
+            200,
+        )
+
+        # 빈 expenses 또는 빈 member_summary -> 400
+        empty_exp = self.client.post(
+            f"/api/meetings/{self.code}/settlement",
+            headers={"X-Meeting-Pin": self.pin},
+            json={"expenses": [], "member_summary": []},
+        )
+        self.assertEqual(empty_exp.status_code, 400)
+
+        empty_mem = self.client.post(
+            f"/api/meetings/{self.code}/settlement",
+            headers={"X-Meeting-Pin": self.pin},
+            json={"expenses": valid["expenses"], "member_summary": []},
+        )
+        self.assertEqual(empty_mem.status_code, 400)
+
+        # 기존 정산이 그대로 유지되어야 함
+        kept = self.client.get(f"/api/meetings/{self.code}/settlement")
+        self.assertEqual(kept.status_code, 200)
+        self.assertEqual(len(kept.get_json()["expenses"]), 1)
+
+    def test_invalid_types_return_400_not_500(self):
+        bad_payloads = [
+            # targets가 리스트가 아님
+            {
+                "expenses": [
+                    {"item": "1차", "total_amount": 10000, "targets": "민수", "per_person_amount": 5000}
+                ],
+                "member_summary": [{"name": "민수", "total_due": 5000, "paid": False}],
+            },
+            # targets 안에 숫자 / null / dict 포함 (unhashable 포함)
+            {
+                "expenses": [
+                    {"item": "1차", "total_amount": 10000, "targets": [123, None, {}], "per_person_amount": 3334}
+                ],
+                "member_summary": [{"name": "민수", "total_due": 3334, "paid": False}],
+            },
+            # targets 안에 빈 문자열 포함
+            {
+                "expenses": [
+                    {"item": "1차", "total_amount": 10000, "targets": ["", "민수"], "per_person_amount": 5000}
+                ],
+                "member_summary": [{"name": "민수", "total_due": 5000, "paid": False}],
+            },
+            # expenses 원소가 dict가 아님
+            {
+                "expenses": ["1차"],
+                "member_summary": [{"name": "민수", "total_due": 5000, "paid": False}],
+            },
+            # member_summary의 name이 dict (unhashable)
+            {
+                "expenses": [
+                    {"item": "1차", "total_amount": 10000, "targets": ["민수", "총무"], "per_person_amount": 5000}
+                ],
+                "member_summary": [{"name": {"bad": 1}, "total_due": 5000, "paid": False}],
+            },
+        ]
+        for payload in bad_payloads:
+            res = self.client.post(
+                f"/api/meetings/{self.code}/settlement",
+                headers={"X-Meeting-Pin": self.pin},
+                json=payload,
+            )
+            self.assertEqual(res.status_code, 400, f"Expected 400 for {payload}")
+
 
 if __name__ == "__main__":
     unittest.main()

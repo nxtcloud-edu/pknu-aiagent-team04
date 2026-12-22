@@ -481,8 +481,10 @@ def save_settlement(code, expenses, member_summary, bank_account=None):
         ]
         participant_set = set(participants)
 
-        if not isinstance(expenses, list) or not isinstance(member_summary, list):
-            raise InvalidSettlement("expenses와 member_summary는 목록이어야 합니다.")
+        if not isinstance(expenses, list) or not expenses:
+            raise InvalidSettlement("expenses는 1개 이상의 목록이어야 합니다.")
+        if not isinstance(member_summary, list) or not member_summary:
+            raise InvalidSettlement("member_summary는 1개 이상의 목록이어야 합니다.")
 
         expected_due = {name: 0 for name in participants}
         cleaned_expenses = []
@@ -499,12 +501,14 @@ def save_settlement(code, expenses, member_summary, bank_account=None):
             if not _is_int(total_amount) or total_amount <= 0:
                 raise InvalidSettlement("총금액은 0보다 큰 정수여야 합니다.")
             if not isinstance(targets, list) or not targets:
-                raise InvalidSettlement("참여자 목록(targets)이 비어 있습니다.")
-            if len(set(targets)) != len(targets):
-                raise InvalidSettlement("참여자 목록에 중복된 이름이 있습니다.")
+                raise InvalidSettlement("참여자 목록(targets)이 비어 있거나 목록이 아닙니다.")
             for name in targets:
+                if not isinstance(name, str) or not name.strip():
+                    raise InvalidSettlement("참여자 이름(targets)은 빈 문자열이 아닌 문자열이어야 합니다.")
                 if name not in participant_set:
                     raise InvalidSettlement(f"명단에 없는 이름입니다: {name}")
+            if len(set(targets)) != len(targets):
+                raise InvalidSettlement("참여자 목록에 중복된 이름이 있습니다.")
 
             calc_per_person = (total_amount + len(targets) - 1) // len(targets)
             if not _is_int(per_person) or per_person != calc_per_person:
@@ -530,6 +534,8 @@ def save_settlement(code, expenses, member_summary, bank_account=None):
             name = member.get("name")
             total_due = member.get("total_due")
             paid = member.get("paid")
+            if not isinstance(name, str) or not name.strip():
+                raise InvalidSettlement("참여자 이름(name)은 빈 문자열이 아닌 문자열이어야 합니다.")
             if name not in participant_set:
                 raise InvalidSettlement(f"명단에 없는 이름입니다: {name}")
             if name in seen_members:
