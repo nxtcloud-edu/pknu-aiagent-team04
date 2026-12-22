@@ -39,7 +39,7 @@
 
 1. nice_meet 웹에서 시간과 장소를 확정합니다.
 2. 총무 비서에서 "모임 불러오기"를 누르고 지출을 말합니다.
-3. Kiro가 말을 해석하고, 금액은 Python 코드가 계산합니다.
+3. Claude가 말을 해석하고, 금액은 Python 코드가 계산합니다.
 4. 총무가 확인하고 "nice_meet 웹으로 보내기"를 누르면 정산 결과가 웹으로 전송됩니다.
 
 주고받는 형식은 [contract/API.md](contract/API.md)에 있습니다.
@@ -112,7 +112,7 @@ nice_meet (저장소 pknu-aiagent-team04)
 ├─ acp/
 │  ├─ features/                           우리가 더하는 기능
 │  │  ├─ __init__.py                      폴더 표시 파일
-│  │  ├─ settlement.py                    정산 계산 (만들 예정)
+│  │  ├─ settlement.py                    정산 계산
 │  │  ├─ notice.py                        공지문 만들기 (만들 예정)
 │  │  └─ web_link.py                      모임 불러오기와 정산 보내기 (만들 예정)
 │  ├─ dashboard.py                        앱 서버. 이 파일로 실행합니다
@@ -122,7 +122,7 @@ nice_meet (저장소 pknu-aiagent-team04)
 │  │  ├─ brand.json                       앱 이름, 한 줄 소개, 색
 │  │  ├─ 업무.md                          엔진에게 알리는 업무 규칙
 │  │  └─ rules.py                         허락 규칙
-│  ├─ engines/                            엔진 연결 (Kiro 등). 안전 설정은 바꾸지 않습니다
+│  ├─ engines/                            엔진 연결 (Claude 등). 안전 설정은 바꾸지 않습니다
 │  ├─ conversations.py                    대화 기록 저장
 │  ├─ custom_loader.py                    custom/ 폴더 읽기
 │  ├─ chat.py                             터미널 대화 예제
@@ -181,16 +181,16 @@ python -m http.server 5500
 
 브라우저에서 `http://127.0.0.1:5500`을 엽니다. 바꿀 수 있는 설정값은 [3tier/server/.env.example](3tier/server/.env.example)에 있습니다.
 
-**총무 비서** (Python 3.10 이상, 로그인된 Kiro CLI 필요)
+**총무 비서** (Python 3.10 이상, Node.js, Claude Code, Claude Pro·Max 구독 필요)
 
 ```sh
 cd acp
 python dashboard.py
 ```
 
-브라우저에서 `http://127.0.0.1:8765`가 열립니다. 왼쪽 엔진 카드에서 Kiro를 연결합니다. 로그인이 안 되어 있으면 터미널에서 `kiro-cli login`을 먼저 실행합니다. 끝낼 때는 Ctrl+C를 누릅니다.
+브라우저에서 `http://127.0.0.1:8765`가 열립니다. 왼쪽 claude 카드에서 "로그인"을 누르고 화면에 나온 코드를 넣은 뒤 "연결"을 누릅니다. 끝낼 때는 Ctrl+C를 누릅니다.
 
-정산 기능은 아직 만들기 전입니다. 지금은 엔진과 대화하고, 엔진이 도구를 쓰려 할 때 허락을 묻는 데까지 됩니다.
+정산 계산 코드는 만들었고, 화면에는 아직 연결하지 않았습니다. 계산만 보려면 `acp`에서 `python -m features.settlement`를 실행합니다. 화면에서는 지금 엔진과 대화하고, 엔진이 도구를 쓰려 할 때 허락을 묻는 데까지 됩니다.
 
 ## 팀
 
