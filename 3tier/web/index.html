@@ -52,9 +52,24 @@
       <p id="me" hidden>참여 중: <strong id="me-name"></strong></p>
       <p id="join-error" class="error" role="alert"></p>
 
+      <p id="confirmed-time-banner" class="confirmed-banner" hidden></p>
+
+      <div id="export-section" class="slot-form" hidden>
+        <h4>총무 비서용 결과 내보내기</h4>
+        <label>총무 PIN (4자리)
+          <input id="export-pin" type="password" inputmode="numeric" maxlength="4" placeholder="4자리 숫자">
+        </label>
+        <div class="export-buttons">
+          <button id="copy-export-btn" type="button">결과 JSON 복사</button>
+          <button id="download-export-btn" type="button">JSON 파일 다운로드</button>
+        </div>
+        <span id="export-msg" class="muted"></span>
+        <p id="export-error" class="error" role="alert"></p>
+        <textarea id="export-preview" readonly rows="8" hidden></textarea>
+      </div>
+
       <div id="time-vote-section">
         <h3>시간 투표</h3>
-        <p id="confirmed-time-banner" class="confirmed-banner" hidden></p>
 
         <form id="add-slot-form" class="slot-form" hidden>
           <div class="slot-inputs">

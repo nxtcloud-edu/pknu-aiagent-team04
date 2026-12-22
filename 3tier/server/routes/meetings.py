@@ -78,18 +78,25 @@ def join_meeting(code):
     return jsonify({"participant_id": participant_id, "nickname": nickname}), 201
 
 
-@bp.post("/api/meetings/<code>/confirm")
-def confirm_meeting(code):
+def _verify_pin_or_error(code):
+    """X-Meeting-Pin 헤더를 검증하고, 실패 시 (None, 에러응답)을 돌려줍니다."""
     pin = request.headers.get("X-Meeting-Pin", "")
     try:
         found = db.verify_pin(code, pin)
     except db.PinLocked:
-        return _error("PIN을 5번 틀려 10분 동안 막혔습니다.", 429)
+        return None, _error("PIN을 5번 틀려 10분 동안 막혔습니다.", 429)
     except db.InvalidPin as e:
-        return _error(f"PIN이 올바르지 않습니다. ({e.fail_count}/5)", 403)
-
+        return None, _error(f"PIN이 올바르지 않습니다. ({e.fail_count}/5)", 403)
     if not found:
-        return _error("없는 모임입니다.", 404)
+        return None, _error("없는 모임입니다.", 404)
+    return True, None
+
+
+@bp.post("/api/meetings/<code>/confirm")
+def confirm_meeting(code):
+    _, err = _verify_pin_or_error(code)
+    if err is not None:
+        return err
 
     body = request.get_json(silent=True) or {}
     confirmed_time = _clean(body.get("confirmed_time"), 30)
@@ -107,3 +114,17 @@ def confirm_meeting(code):
     if result is None:
         return _error("없는 모임입니다.", 404)
     return jsonify(result)
+
+
+@bp.get("/api/meetings/<code>/export")
+def export_meeting(code):
+    _, err = _verify_pin_or_error(code)
+    if err is not None:
+        return err
+
+    data = db.export_meeting(code)
+    if data is None:
+        return _error("없는 모임입니다.", 404)
+    if data is False:
+        return _error("시간과 장소가 확정된 뒤에만 결과 JSON을 내보낼 수 있습니다.", 409)
+    return jsonify(data)

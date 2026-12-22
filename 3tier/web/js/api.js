@@ -68,3 +68,12 @@ export function confirmMeeting(code, pin, confirmedTime, confirmedPlace) {
     { "X-Meeting-Pin": pin }
   );
 }
+
+export function exportMeeting(code, pin) {
+  return request(
+    "GET",
+    "/api/meetings/" + encodeURIComponent(code) + "/export",
+    undefined,
+    { "X-Meeting-Pin": pin }
+  );
+}
