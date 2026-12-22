@@ -470,6 +470,50 @@ $("notice").addEventListener("click", (event) => {
   if (event.target === $("notice")) $("notice").close();
 });
 
+// ---- 입금 상태 확인 카드 ----
+
+let checkedPayments = null;   // 카드에 보인 내용. 바꿀 때 함께 보내, 그 사이에 달라졌으면 서버가 멈춘다
+
+async function loadPayments() {
+  const data = await api("GET", "/api/payments");
+  const ready = data.state === "ready";
+  if (JSON.stringify(data) !== JSON.stringify(checkedPayments)) {   // 다른 내용이면 앞에서 넣던 것을 지운다
+    $("payments-pin").value = "";
+    $("payments-error").textContent = "";
+  }
+  checkedPayments = data;
+  $("payments").hidden = data.state === "none";
+  $("payments-title").textContent = ready ? `입금 상태를 바꿀까요? · ${data.title || "모임"}` : "입금 상태를 바꿀 수 없습니다";
+  $("payments-list").replaceChildren(...(ready ? data.changes.map((c) => receiptRow(c.name, c.paid ? "입금 완료" : "미입금"))
+                                               : [el("p", "", data.message || "")]));
+  for (const id of ["payments-help", "payments-pin", "payments-submit"]) $(id).hidden = !ready;
+  scrollDown();
+}
+
+async function askPayments(method, body) {
+  const buttons = [$("payments-submit"), $("payments-cancel")];
+  if (buttons[0].disabled) return;   // 보내는 중에 또 누르면 넘긴다
+  for (const b of buttons) b.disabled = true;
+  $("payments-error").textContent = "";
+  let message = "";
+  try {
+    await api(method, "/api/payments", body);
+  } catch (e) {
+    message = e.message;
+  }
+  $("payments-pin").value = "";
+  await loadPayments().catch(showError);   // 끝났으면 카드가 사라지고, 일부만 됐으면 남은 사람이 보인다
+  $("payments-error").textContent = message;
+  if (message && $("payments").hidden) add("note error", message);
+  for (const b of buttons) b.disabled = false;
+}
+
+$("payments").onsubmit = (event) => {
+  event.preventDefault();
+  askPayments("POST", { pin: $("payments-pin").value.trim(), checked: checkedPayments });
+};
+$("payments-cancel").onclick = () => askPayments("DELETE");
+
 // ---- 서버의 사건을 화면에 옮긴다 ----
 
 // 답을 쓰는 중인 차례의 사건. 대화 기록에는 차례가 끝나야 남으므로 그동안은 사건으로 그린다.
@@ -509,16 +553,18 @@ function handle(event) {
     case "preamble": preambleNote(event); break;
     case "note": add("note", event.text); loadConversation(false).catch(showError); break;
     case "record_error": add("note error", event.message); break;
-    case "done": add("note", `${event.stopLabel} · ${event.usage}`); answer = null; loadSettlement().catch(showError); break;
+    case "done": add("note", `${event.stopLabel} · ${event.usage}`); answer = null; loadSettlement().catch(showError); loadPayments().catch(showError); break;
     case "status":
       if (event.state === "error" && event.message) {
         add("note error", `오류: ${event.message}`);
         loadSettlement().catch(showError);   // 멈추기 전에 지출을 고쳤을 수 있다
+        loadPayments().catch(showError);
         $("settings-error").textContent = event.message;
       }
       setStatus(event);
       break;
-    case "meeting": loadSettlement().catch(showError); break;   // 다른 탭에서 모임을 불러왔을 때도 정산표를 바꾼다
+    case "meeting": loadSettlement().catch(showError); loadPayments().catch(showError); break;   // 다른 탭에서 모임을 불러왔을 때도 바꾼다
+    case "payments": loadPayments().catch(showError); break;
     case "conversation": loadConversation(true).catch(showError); break;
     case "login":
       S.login[event.engine] = event;
@@ -576,6 +622,7 @@ async function start() {
   setStatus(state);
   renderEngines();
   loadSettlement().catch(showError);
+  loadPayments().catch(showError);
   loadEngines().catch(showError);   // 로그인 상태를 보는 데 시간이 걸려서 기다리지 않는다
 }
 

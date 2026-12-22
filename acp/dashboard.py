@@ -5,7 +5,7 @@
 
 서버는 JSON API만 낸다. 화면(app/static/)은 그 API를 부르는 클라이언트다.
 하는 일: 엔진 목록과 로그인, 엔진 연결(한 번에 하나), 대화 하나, 허락 카드, 모임 불러오기, 정산표, 공지문,
-정산을 웹으로 보내기.
+정산을 웹으로 보내기, 입금 상태 바꾸기.
 custom/의 파일(이름과 색, 업무, 허락 규칙)은 custom_loader.py가 읽어 잇는다.
 대화 기록은 conversations.py가 conversations/에 파일로 남긴다.
 """
@@ -27,7 +27,7 @@ import custom_loader
 import engines
 from conversations import ConversationError, ConversationStore
 from engines import EngineError
-from features import notice, settlement, web_link
+from features import notice, payments, settlement, web_link
 
 ROOT = pathlib.Path(__file__).parent
 STATIC = ROOT / "app" / "static"
@@ -451,6 +451,56 @@ class Platform:
             raise ApiError(error.status, str(error))
         return {"state": "sent", "title": data["settlement"]["title"]}
 
+    # ---- 채팅으로 입금 상태 바꾸기 ----
+
+    def change_payments(self, pin, checked):
+        """확인을 기다리는 입금 상태(payments.json)를 웹에서 바꾼다. PIN은 요청에만 쓰고 남기지 않는다.
+
+        checked는 총무가 확인 카드에서 본 내용이고, 그 뒤에 바뀌었는지 보는 데만 쓴다.
+        한 사람씩 보낸다. 중간에 실패하면 멈추고, 바꾸지 못한 사람만 남겨 다시 보낼 수 있게 한다.
+        """
+        self._refuse_when_busy("입금 상태를 바꿉니다")
+        data = payments.pending(self.workspace)
+        if data["state"] != "ready":
+            raise ApiError(409, data.get("message") or "바꿀 입금 상태가 없습니다. 채팅으로 먼저 말해 주세요.")
+        if checked != data:
+            raise ApiError(409, "바꿀 내용이 달라져서 보내지 않았습니다. 다시 확인해 주세요.")
+        left, done, failed = list(data["changes"]), [], None
+        while left and not failed:
+            try:
+                web_link.change_payment(data["meeting_code"], left[0], pin)
+                done.append(left.pop(0))
+            except web_link.WebError as error:
+                failed = error
+        names = ", ".join(payments.label(c) for c in done)
+        if done:
+            self._finish_payments(data, left, names)
+        if failed:
+            rest = ", ".join(c["name"] for c in left)
+            raise ApiError(failed.status, f"바꿨습니다: {names}. 바꾸지 못했습니다: {rest}. {failed}" if done else str(failed))
+        return {"state": "changed", "changes": done}
+
+    def _finish_payments(self, data, left, names):
+        """바꾼 것을 대화에 남기고 payments.json에서 뺀다."""
+        text = f"nice_meet 웹의 입금 상태를 바꿨습니다: {names}"
+        self._record(self.conversation()["id"], {"role": "note", "text": text})
+        self.log.add(type="note", text=text)
+        try:
+            if payments.pending(self.workspace) == data:   # 그 사이에 엔진이 새로 썼으면 새 내용을 지우지 않는다
+                payments.keep(self.workspace, left)
+        except OSError as error:
+            self.log.add(type="notice", text=f"payments.json을 정리하지 못했습니다: {error}")
+        self.log.add(type="payments")
+
+    def cancel_payments(self):
+        self._refuse_when_busy("취소합니다")
+        try:
+            payments.keep(self.workspace, [])
+        except OSError as error:
+            raise ApiError(500, f"취소하지 못했습니다: {error}")
+        self.log.add(type="payments")
+        return {"state": "none"}
+
     def _open(self, conversation_id, engine, history):
         """엔진 세션을 새로 연다. 첫 질문에 붙일 플랫폼 안내에 앞의 대화(history)를 넣는다."""
         preamble = custom_loader.preamble(self.custom, history)
@@ -592,6 +642,8 @@ def make_handler(platform):
                     return self.send_json(200, custom_loader.brand(platform.custom))
                 if parts == ["api", "state"]:
                     return self.send_json(200, platform.snapshot())
+                if parts == ["api", "payments"]:
+                    return self.send_json(200, payments.pending(platform.workspace))
                 if parts == ["api", "settlement"]:
                     return self.send_json(200, settlement.table(platform.workspace))
                 if parts == ["api", "conversation"]:
@@ -620,6 +672,8 @@ def make_handler(platform):
                                                                      body.get("replace") is True))
                 if parts == ["api", "notice"]:
                     return self.send_json(200, platform.make_notice())
+                if parts == ["api", "payments"]:
+                    return self.send_json(200, platform.change_payments(body.get("pin"), body.get("checked")))
                 if parts == ["api", "settlement", "send"]:
                     return self.send_json(200, platform.send_settlement(body.get("pin"), body.get("settlement")))
                 if parts == ["api", "connect"]:
@@ -647,6 +701,8 @@ def make_handler(platform):
         def do_DELETE(self):
             parts = self.parts()
             try:
+                if parts == ["api", "payments"]:
+                    return self.send_json(200, platform.cancel_payments())
                 if len(parts) == 3 and parts[:2] == ["api", "login"]:
                     platform.logins.cancel(parts[2])
                     return self.send_json(200, {"ok": True})

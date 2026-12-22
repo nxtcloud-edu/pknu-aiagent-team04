@@ -28,6 +28,18 @@
         <button type="button" id="new-chat" class="ghost">새 대화</button>
       </div>
       <div id="log" class="log"></div>
+      <!-- 입금 상태 확인 카드: 채팅으로 말한 내용을 총무가 확인하고 PIN을 넣으면 웹에서 바꾼다(/api/payments) -->
+      <form id="payments" class="payments" autocomplete="off" aria-labelledby="payments-title" hidden>
+        <b id="payments-title"></b>
+        <div id="payments-list" aria-live="polite"></div>
+        <p id="payments-help" class="muted small">웹에 보이는 상태만 바꿉니다. 실제 계좌에 돈이 들어왔는지는 확인하지 않습니다.</p>
+        <div class="actions">
+          <input id="payments-pin" type="password" inputmode="numeric" maxlength="4" placeholder="총무 PIN 4자리" aria-label="총무 PIN" autocomplete="off" required>
+          <button type="submit" id="payments-submit">바꾸기</button>
+          <button type="button" id="payments-cancel" class="ghost">취소</button>
+        </div>
+        <p id="payments-error" class="settings-error" role="alert"></p>
+      </form>
       <div id="connect-hint" class="connect-hint" hidden>
         <span>설정에서 AI를 연결하세요.</span>
         <button type="button" id="connect-hint-button" class="ghost">설정 열기</button>
