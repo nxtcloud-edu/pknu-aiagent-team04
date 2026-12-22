@@ -15,7 +15,7 @@
 | --- | --- | --- |
 | `main` | 함께 | 언제나 실행되는 상태. 직접 푸시하지 않습니다 |
 | `feat/web` | A | `web/`, `server/`, `pages/when/` |
-| `feat/acp` | B | `acp/`, `pages/helper/` |
+| `feat/acp` | B | `app/`, `custom/`, `engines/`, `tests/`, `dashboard.py`, `settlement.py`, `notice.py`, `pages/helper/` |
 
 `contract/`는 두 사람이 합의한 뒤에만 고칩니다.
 
@@ -64,7 +64,7 @@
 
 ## 작업 순서
 
-아래 예시는 A 기준입니다. B는 `feat/acp`와 자기 폴더를 씁니다.
+아래 예시는 A 기준입니다. B는 `feat/acp`를 쓰고, `git add app custom engines tests dashboard.py settlement.py notice.py pages/helper 기록`으로 올립니다.
 
 시작할 때 `main`의 새 내용을 받습니다.
 
@@ -94,7 +94,7 @@ git push
 ## 올리면 안 되는 것
 
 - `.env`, DB 비밀번호, AWS 키, `.pem` 파일, 토큰
-- `acp/.homes/` (로그인 정보)
+- `.homes/` (로그인 정보)
 - 실제 이름, 계좌번호, 단체 채팅방 대화
 
 비밀번호나 키를 올렸다면 파일을 지우는 것으로 끝나지 않습니다. 기록에 남으므로 **그 비밀번호나 키를 바로 새로 바꿉니다**.
