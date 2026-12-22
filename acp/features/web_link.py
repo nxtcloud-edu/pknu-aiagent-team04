@@ -1,10 +1,11 @@
-"""nice_meet 웹과 잇는 곳. 확정한 모임을 가져와 workspace/meeting.json에 저장한다. 형식은 ../contract/API.md를 따른다.
+"""nice_meet 웹과 잇는 곳. 확정한 모임을 가져와 workspace/meeting.json에 저장하고, 정산 결과를 보낸다.
+
+형식은 ../contract/API.md를 따른다.
 
 - 웹 서버의 주소는 환경변수 NICE_MEET_API로 바꾼다(.env에 적어도 된다). 없으면 내 PC의 http://127.0.0.1:8080이다.
 - PIN은 요청 헤더로만 보낸다. 주소, 파일, 대화, 오류 글에 넣지 않는다.
 - 다른 모임으로 바꿀 때 앞 모임의 지출은 지우지 않고 workspace/이전모임-<코드>-<시각>/에 옮긴다.
-
-정산 결과를 웹으로 보내는 코드도 여기에 만들 예정이다.
+- 보내는 정산은 ../contract/settlement.json의 모양이다. PIN과 계좌번호는 넣지 않는다.
 """
 
 import datetime
@@ -30,7 +31,7 @@ ARCHIVE = "이전모임"
 
 
 class WebError(Exception):
-    """모임을 가져오지 못한 까닭. 메시지는 화면에 그대로 보인다. status는 대시보드가 돌려줄 HTTP 코드다."""
+    """웹과 주고받지 못한 까닭. 메시지는 화면에 그대로 보인다. status는 대시보드가 돌려줄 HTTP 코드다."""
 
     def __init__(self, message, status=502):
         super().__init__(message)
@@ -65,14 +66,17 @@ def _error_from(error, pin):
     return WebError(f"웹 서버에서 오류가 났습니다({error.code}). nice_meet 웹 서버의 주소가 맞는지 확인하세요.")
 
 
-def fetch_meeting(code, pin):
-    """웹에서 확정한 모임을 가져온다. 실패하면 WebError."""
-    code, pin = str(code or "").strip(), str(pin or "").strip()
+def _ask_web(code, path, pin, body=None):
+    """웹 서버에 총무로서 요청하고 받은 JSON을 돌려준다. body가 있으면 보내고(POST), 없으면 가져온다(GET)."""
     if not CODE.fullmatch(code):
         raise WebError("모임 코드는 영문자와 숫자로 적어 주세요.", 400)
     if not PIN.fullmatch(pin):
         raise WebError("PIN은 숫자 4자리로 적어 주세요.", 400)
-    request = urllib.request.Request(f"{api_base()}/api/meetings/{code}/export", headers={"X-Meeting-Pin": pin})
+    headers, data = {"X-Meeting-Pin": pin}, None
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+        data = json.dumps(body, ensure_ascii=False).encode("utf-8")
+    request = urllib.request.Request(f"{api_base()}/api/meetings/{code}/{path}", data=data, headers=headers)
     opener = urllib.request.build_opener(_NoRedirect, urllib.request.ProxyHandler({}))
     try:
         with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
@@ -85,10 +89,30 @@ def fetch_meeting(code, pin):
     if len(raw) > MAX_BYTES:
         raise WebError("웹 서버의 응답이 너무 큽니다.")
     try:
-        data = json.loads(raw)
+        return json.loads(raw)
     except ValueError:
         raise WebError("웹 서버의 응답을 읽지 못했습니다. nice_meet 웹 서버의 주소가 맞는지 확인하세요.") from None
-    return check_meeting(data, code)
+
+
+def fetch_meeting(code, pin):
+    """웹에서 확정한 모임을 가져온다. 실패하면 WebError."""
+    code, pin = str(code or "").strip(), str(pin or "").strip()
+    return check_meeting(_ask_web(code, "export", pin), code)
+
+
+def send_settlement(result, pin):
+    """settlement.settle()의 결과를 웹에 보내고, 웹에 같은 금액이 저장됐는지 본다. 실패하면 WebError.
+
+    같은 모임에 다시 보내면 웹의 정산이 새 내용으로 바뀐다. 두 번 더해지지 않는다.
+    """
+    saved = _ask_web(str(result["meeting_code"] or ""), "settlement", str(pin or "").strip(), result)
+    try:
+        dues = {m["name"]: m["total_due"] for m in saved["member_summary"]}
+        same = saved["expenses"] == result["expenses"]
+    except (KeyError, TypeError):
+        raise WebError("보냈지만 웹 서버의 응답이 약속한 모양이 아닙니다. 웹의 정산 현황을 확인하세요.") from None
+    if not same or dues != {m["name"]: m["total_due"] for m in result["member_summary"]}:
+        raise WebError("보냈지만 웹에 저장된 금액이 정산표와 다릅니다. 웹의 정산 현황을 확인하고 다시 보내 주세요.")
 
 
 def check_meeting(data, code):

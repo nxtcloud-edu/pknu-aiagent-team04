@@ -1,4 +1,4 @@
-"""가짜 웹 서버로 모임 불러오기를 확인한다. 실제 웹 서버와 엔진을 부르지 않는다.
+"""가짜 웹 서버로 모임 불러오기와 정산 보내기를 확인한다. 실제 웹 서버와 엔진을 부르지 않는다.
 
 실행: python -m unittest discover tests
 """
@@ -20,7 +20,7 @@ from unittest import mock
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
 
 import dashboard  # noqa: E402
-from features import web_link  # noqa: E402
+from features import settlement, web_link  # noqa: E402
 
 PIN = "7391"
 MEETING = {"meeting_code": "abc123", "title": "종강 모임", "confirmed_time": "2026-12-26 18:00",
@@ -33,8 +33,16 @@ class FakeWeb(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def do_POST(self):
+        raw = self.rfile.read(int(self.headers["Content-Length"]))
+        self.server.sent.append((self.path, self.headers.get("X-Meeting-Pin"), raw))
+        self.reply()
+
     def do_GET(self):
         self.server.seen.append((self.path, self.headers.get("X-Meeting-Pin")))
+        self.reply()
+
+    def reply(self):
         status, body, headers = self.server.answer
         data = body if isinstance(body, bytes) else json.dumps(body).encode()
         self.send_response(status)
@@ -53,7 +61,7 @@ class WebLinkTest(unittest.TestCase):
         self.workspace = self.root / "workspace"
         self.workspace.mkdir()
         self.web = self.serve(HTTPServer(("127.0.0.1", 0), FakeWeb))
-        self.web.seen = []
+        self.web.seen, self.web.sent = [], []
         self.web_answers(200, MEETING)
         self.use_api(f"http://127.0.0.1:{self.web.server_address[1]}")
         self.platform = dashboard.Platform(self.root, status_checker=lambda name: True,
@@ -75,8 +83,22 @@ class WebLinkTest(unittest.TestCase):
         self.web.answer = (status, body, headers)
 
     def load(self, code="abc123", pin=PIN, **extra):
-        request = urllib.request.Request(f"http://127.0.0.1:{self.app.server_address[1]}/api/meeting", method="POST",
-                                         data=json.dumps({"code": code, "pin": pin, **extra}).encode())
+        return self.post("meeting", {"code": code, "pin": pin, **extra})
+
+    def send(self, checked, pin=PIN):
+        return self.post("settlement/send", {"pin": pin, "settlement": checked})
+
+    def ready(self):
+        """정산표가 나온 상태를 만들고, 확인 카드에 보일 정산을 돌려준다."""
+        self.write("meeting.json", MEETING)
+        self.write("expenses.json", EXPENSES)
+        result = settlement.table(self.workspace)["settlement"]
+        self.web_answers(200, result)
+        return result
+
+    def post(self, path, body):
+        request = urllib.request.Request(f"http://127.0.0.1:{self.app.server_address[1]}/api/{path}", method="POST",
+                                         data=json.dumps(body).encode())
         try:
             with urllib.request.urlopen(request, timeout=20) as response:
                 return response.status, json.loads(response.read())
@@ -204,6 +226,71 @@ class WebLinkTest(unittest.TestCase):
         self.platform.state = "busy"
         self.assertEqual(self.load()[0], 409)
         self.assertEqual(self.web.seen, [])
+
+    # ---- 정산 보내기 ----
+
+    def test_settlement_is_sent_in_the_agreed_shape_without_the_pin(self):
+        result, before = self.ready(), self.files()
+        self.assertEqual(self.send(result), (200, {"state": "sent", "title": "종강 모임"}))
+        (path, pin, raw), = self.web.sent
+        self.assertEqual((path, pin), ("/api/meetings/abc123/settlement", PIN))
+        self.assertNotIn(PIN.encode(), raw)
+        example = json.loads((dashboard.ROOT.parent / "contract" / "settlement.json").read_text(encoding="utf-8"))
+        body = json.loads(raw)
+        self.assertEqual(body, result)
+        self.assertEqual(body.keys(), example.keys())
+        self.assertEqual(self.files(), before)
+        self.assertNotIn(PIN, json.dumps(self.platform.log.events, ensure_ascii=False))
+
+    def test_changed_settlement_is_not_sent(self):
+        old = self.ready()
+        self.write("expenses.json", [{**EXPENSES[0], "total_amount": 60000}])
+        for checked in (old, None, {}):
+            status, body = self.send(checked)
+            self.assertEqual(status, 409)
+            self.assertIn("바뀌어서", body["error"])
+        self.assertEqual(self.web.sent, [])
+
+    def test_nothing_to_send(self):
+        self.assertEqual(self.send(None)[0], 409)
+        self.write("meeting.json", MEETING)
+        self.assertIn("지출이 없습니다", self.send(None)[1]["error"])
+        self.write("expenses.json", [{**EXPENSES[0], "targets": ["철수"]}])
+        self.assertIn("철수", self.send(None)[1]["error"])
+        self.assertEqual(self.web.sent, [])
+
+    def test_errors_of_the_web_are_shown_when_sending(self):
+        result = self.ready()
+        for status in (400, 403, 404, 429):
+            with self.subTest(status=status):
+                self.web_answers(status, {"error": f"까닭 {PIN}"})
+                self.assertEqual(self.send(result), (status, {"error": "까닭 ****"}))
+        other = {**result, "member_summary": [{**m, "total_due": 1} for m in result["member_summary"]]}
+        for answer in ((500, {}), (200, b"<html>"), (200, {}), (200, []), (200, other)):   # other: 웹에 다른 금액이 저장됐다
+            with self.subTest(answer=str(answer)[:60]):
+                self.web_answers(*answer)
+                self.assertEqual(self.send(result)[0], 502)
+
+    def test_sending_does_not_follow_a_redirect(self):
+        result = self.ready()
+        self.web_answers(302, {}, Location=f"http://127.0.0.1:{self.web.server_address[1]}/other")
+        self.assertEqual(self.send(result)[0], 502)
+        self.assertEqual((len(self.web.sent), self.web.seen), (1, []))
+
+    def test_sending_needs_a_pin_a_web_server_and_a_free_engine(self):
+        result = self.ready()
+        for pin in (None, "", "12", "12a4"):
+            self.assertEqual(self.send(result, pin)[0], 400)
+        self.platform.state = "busy"
+        self.assertEqual(self.send(result)[0], 409)
+        self.platform.state = "idle"
+        self.assertEqual(self.web.sent, [])
+        with socket.socket() as free:   # 아무도 듣지 않는 포트
+            free.bind(("127.0.0.1", 0))
+            self.use_api(f"http://127.0.0.1:{free.getsockname()[1]}")
+            status, body = self.send(result)
+        self.assertEqual(status, 502)
+        self.assertIn("켜져 있는지", body["error"])
 
 
 if __name__ == "__main__":

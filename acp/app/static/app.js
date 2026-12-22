@@ -256,11 +256,19 @@ function receiptRow(name, amount, className) {
   return row;
 }
 
+// 사람마다 낼 돈. 총무는 보내지 않으므로 흐리게 보인다.
+function dueRows(settlement) {
+  return settlement.member_summary.map((m) => {
+    const organizer = m.name === settlement.organizer;
+    return receiptRow(organizer ? `${m.name} (보내지 않음)` : m.name, won(m.total_due), organizer ? "muted" : "");
+  });
+}
+
 // 금액은 서버가 계산한 것을 그대로 보인다. 화면에서 계산하지 않는다.
 function renderSettlement(data) {
   const box = $("receipt");
   box.innerHTML = "";
-  $("open-notice").hidden = data.state !== "ready";
+  $("open-notice").hidden = $("open-sending").hidden = data.state !== "ready";
   if (data.state === "no_meeting") {
     box.append(el("p", "receipt-note", "모임 정보가 없습니다. \"모임 불러오기\"를 누르세요."));
     return;
@@ -283,11 +291,7 @@ function renderSettlement(data) {
                  el("p", "receipt-note", `${e.targets.join(", ")} · ${e.targets.length}명 · 1인당 ${won(e.per_person_amount)}`));
   }
   const dues = el("div", "receipt-part");
-  dues.append(el("h3", "", "낼 돈"));
-  for (const m of s.member_summary) {
-    const organizer = m.name === s.organizer;
-    dues.append(receiptRow(organizer ? `${m.name} (보내지 않음)` : m.name, won(m.total_due), organizer ? "muted" : ""));
-  }
+  dues.append(el("h3", "", "낼 돈"), ...dueRows(s));
   const total = el("div", "receipt-part");
   total.append(receiptRow("합계", won(data.totals.charged)), receiptRow("총무가 받을 돈", won(data.totals.to_collect), "total"));
   box.append(spent, dues, total);
@@ -363,6 +367,70 @@ $("meeting").addEventListener("close", () => {   // PIN을 화면에 남기지 �
 });
 $("meeting").addEventListener("click", (event) => {
   if (event.target === $("meeting")) $("meeting").close();
+});
+
+// ---- 정산을 웹으로 보내기 ----
+
+let checked = null;   // 확인 카드에 보인 정산. 보낼 때 함께 보내, 그 사이에 바뀌었으면 서버가 멈춘다
+
+// 지금 정산으로 확인 카드를 채운다. 보낼 정산이 없으면 카드를 숨기고 false를 돌려준다.
+async function fillSending() {
+  const data = await api("GET", "/api/settlement");
+  renderSettlement(data);
+  const ready = data.state === "ready";
+  checked = ready ? data.settlement : null;
+  $("sending-form").hidden = !ready;
+  if (ready) {
+    $("sending-card").replaceChildren(el("h3", "", checked.title || ""), ...dueRows(checked),
+                                      receiptRow("총무가 받을 돈", won(data.totals.to_collect), "total"));
+  }
+  return ready;
+}
+
+async function openSending() {
+  if (!$("sending-submit").disabled) {   // 보내는 중에 다시 열면 그대로 보인다
+    $("sending-pin").value = "";
+    $("sending-error").textContent = "";
+    $("sending-result").hidden = true;
+    if (!await fillSending()) return;
+  }
+  if (!$("sending").open) $("sending").showModal();
+  $("sending-pin").focus();
+}
+
+async function sendSettlement() {
+  if ($("sending-submit").disabled) return;   // 보내는 중에 또 누르면 넘긴다
+  $("sending-submit").disabled = true;
+  $("sending-submit").textContent = "보내는 중…";
+  $("sending-error").textContent = "";
+  try {
+    const sent = await api("POST", "/api/settlement/send", { pin: $("sending-pin").value.trim(), settlement: checked });
+    $("sending-form").hidden = true;
+    $("sending-result").replaceChildren(el("h3", "", "웹으로 보냈습니다."),
+      el("p", "", `참여자는 nice_meet 웹의 "${sent.title || "모임"}" 화면에 있는 "내 정산 보기"에서 낼 돈을 확인할 수 있습니다.`));
+    $("sending-result").hidden = false;
+    $("sending-result").focus();
+    if (!$("sending").open) add("note", "플랫폼 · 정산을 nice_meet 웹으로 보냈습니다.");
+  } catch (e) {
+    $("sending-error").textContent = e.message;
+    if (!$("sending").open) add("note error", `웹으로 보내지 못했습니다. ${e.message}`);
+    await fillSending().catch(() => {});   // 정산이 바뀌었으면 새 금액을 보인다
+  } finally {
+    $("sending-pin").value = "";
+    $("sending-submit").disabled = false;
+    $("sending-submit").textContent = "보내기";
+    if (!$("sending-form").hidden) $("sending-pin").focus();
+  }
+}
+
+$("open-sending").onclick = () => openSending().catch(showError);
+$("sending-form").onsubmit = (event) => { event.preventDefault(); sendSettlement(); };
+$("close-sending").onclick = () => $("sending").close();
+$("sending").addEventListener("close", () => {   // PIN을 화면에 남기지 않는다
+  if (!$("sending").open) $("sending-pin").value = "";
+});
+$("sending").addEventListener("click", (event) => {
+  if (event.target === $("sending")) $("sending").close();
 });
 
 // ---- 공지문 ----

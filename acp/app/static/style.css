@@ -149,6 +149,7 @@ details.msg summary { cursor: pointer; }
 .receipt-row.total { font-weight: bold; font-size: 16px; }
 
 .receipt-button { display: block; width: 100%; margin-top: 16px; font-family: var(--font); }
+.receipt-button + .receipt-button { margin-top: 8px; }
 
 /* 모임 불러오기 */
 .load-button { display: block; width: 100%; margin-bottom: 12px; background: var(--surface); }
@@ -157,7 +158,11 @@ details.msg summary { cursor: pointer; }
 .meeting-form input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
                       background: var(--sunken); color: var(--text); }
 .meeting-form input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-#meeting-confirm, #meeting-result { margin-top: 8px; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; outline: none; }
+#meeting-confirm, #meeting-result, .sending-result { margin-top: 8px; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; outline: none; }
+
+/* 웹으로 보내기 전 확인 카드 */
+.sending-card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+.sending-card h3 { margin: 0 0 4px; }
 
 /* 공지문 창 */
 .notice { width: min(560px, calc(100vw - 32px)); }
