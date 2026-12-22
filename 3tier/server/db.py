@@ -2,6 +2,7 @@
 # 지금은 SQLite만 됩니다. MySQL(RDS)로 바꿀 때는 이 파일만 고칩니다.
 import json
 import os
+import secrets
 import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -84,6 +85,16 @@ def init_db():
             for col, sql in migrations.items():
                 if col not in cols:
                     conn.execute(sql)
+            p_cols = {r["name"] for r in conn.execute("PRAGMA table_info(participants)").fetchall()}
+            if "token" not in p_cols:
+                conn.execute("ALTER TABLE participants ADD COLUMN token VARCHAR(64)")
+                conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_participants_token ON participants(token)")
+                missing = conn.execute("SELECT id FROM participants WHERE token IS NULL").fetchall()
+                for r in missing:
+                    conn.execute(
+                        "UPDATE participants SET token = ? WHERE id = ?",
+                        (secrets.token_urlsafe(16), r["id"]),
+                    )
     finally:
         conn.close()
 
@@ -98,8 +109,9 @@ def code_exists(code):
 
 
 def create_meeting(code, title, pin_hash, organizer):
-    """모임을 만들고 총무도 참여자로 넣습니다."""
+    """모임을 만들고 총무도 참여자로 넣습니다. (participant_id, participant_token) 반환."""
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    token = secrets.token_urlsafe(16)
     conn = _connect()
     try:
         with conn:
@@ -109,10 +121,10 @@ def create_meeting(code, title, pin_hash, organizer):
                 (code, title, pin_hash, organizer, now),
             )
             cur = conn.execute(
-                "INSERT INTO participants (meeting_code, nickname) VALUES (?, ?)",
-                (code, organizer),
+                "INSERT INTO participants (meeting_code, nickname, token) VALUES (?, ?, ?)",
+                (code, organizer, token),
             )
-            return cur.lastrowid
+            return cur.lastrowid, token
     finally:
         conn.close()
 
@@ -122,7 +134,7 @@ def get_meeting(code):
     conn = _connect()
     try:
         row = conn.execute(
-            "SELECT code, title, organizer, confirmed_time, confirmed_place "
+            "SELECT code, title, organizer, bank_account, confirmed_time, confirmed_place "
             "FROM meetings WHERE code = ?",
             (code,),
         ).fetchone()
@@ -210,6 +222,7 @@ def get_meeting(code):
             "meeting_code": row["code"],
             "title": row["title"],
             "organizer": row["organizer"],
+            "bank_account": row["bank_account"],
             "confirmed_time": row["confirmed_time"],
             "confirmed_place": row["confirmed_place"],
             "participants": [n["nickname"] for n in names],
@@ -221,45 +234,49 @@ def get_meeting(code):
 
 
 def add_participant(code, nickname):
-    """닉네임으로 참여하고 참여 번호를 돌려줍니다. 같은 닉네임이면 DuplicateNickname."""
+    """닉네임으로 참여하고 (참여 번호, 무작위 토큰)을 돌려줍니다. 같은 닉네임이면 DuplicateNickname."""
+    token = secrets.token_urlsafe(16)
     conn = _connect()
     try:
         with conn:
             cur = conn.execute(
-                "INSERT INTO participants (meeting_code, nickname) VALUES (?, ?)",
-                (code, nickname),
+                "INSERT INTO participants (meeting_code, nickname, token) VALUES (?, ?, ?)",
+                (code, nickname, token),
             )
-            return cur.lastrowid
+            return cur.lastrowid, token
     except sqlite3.IntegrityError:
         raise DuplicateNickname()
     finally:
         conn.close()
 
 
-def _check_votable(conn, code, participant_id):
-    """모임 존재, 미확정 상태, 참여 번호 일치 여부를 확인합니다."""
+def _check_votable(conn, code, participant_token):
+    """모임 존재, 미확정 상태, 참여 토큰 일치 여부를 확인하고 participant_id를 돌려줍니다."""
     meeting = conn.execute(
         "SELECT confirmed_time, confirmed_place FROM meetings WHERE code = ?", (code,)
     ).fetchone()
     if meeting is None:
-        return False
+        return None
     if meeting["confirmed_time"] is not None or meeting["confirmed_place"] is not None:
         raise MeetingConfirmed()
+    if not isinstance(participant_token, str) or not participant_token:
+        raise InvalidParticipant()
     participant = conn.execute(
-        "SELECT 1 FROM participants WHERE id = ? AND meeting_code = ?",
-        (participant_id, code),
+        "SELECT id FROM participants WHERE token = ? AND meeting_code = ?",
+        (participant_token, code),
     ).fetchone()
     if participant is None:
         raise InvalidParticipant()
-    return True
+    return participant["id"]
 
 
-def add_time_slot(code, participant_id, slot_label):
+def add_time_slot(code, participant_token, slot_label):
     """후보 시간대를 추가합니다. 확정 후이거나 중복이면 예외를 냅니다."""
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     conn = _connect()
     try:
-        if not _check_votable(conn, code, participant_id):
+        pid = _check_votable(conn, code, participant_token)
+        if pid is None:
             return None
         with conn:
             cur = conn.execute(
@@ -274,12 +291,13 @@ def add_time_slot(code, participant_id, slot_label):
         conn.close()
 
 
-def save_time_votes(code, participant_id, votes):
+def save_time_votes(code, participant_token, votes):
     """참여자의 가능/불가 투표를 저장하거나 수정합니다."""
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     conn = _connect()
     try:
-        if not _check_votable(conn, code, participant_id):
+        pid = _check_votable(conn, code, participant_token)
+        if pid is None:
             return None
         valid_ids = {
             r["id"]
@@ -298,19 +316,20 @@ def save_time_votes(code, participant_id, votes):
                     "VALUES (?, ?, ?, ?) "
                     "ON CONFLICT(slot_id, participant_id) DO UPDATE SET "
                     "available = excluded.available, updated_at = excluded.updated_at",
-                    (slot_id, participant_id, 1 if available else 0, now),
+                    (slot_id, pid, 1 if available else 0, now),
                 )
         return len(votes)
     finally:
         conn.close()
 
 
-def add_place(code, participant_id, place_name):
+def add_place(code, participant_token, place_name):
     """후보 장소를 추가합니다. 확정 후이거나 중복이면 예외를 냅니다."""
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     conn = _connect()
     try:
-        if not _check_votable(conn, code, participant_id):
+        pid = _check_votable(conn, code, participant_token)
+        if pid is None:
             return None
         with conn:
             cur = conn.execute(
@@ -325,12 +344,13 @@ def add_place(code, participant_id, place_name):
         conn.close()
 
 
-def save_place_vote(code, participant_id, place_id, voted):
+def save_place_vote(code, participant_token, place_id, voted):
     """참여자의 장소 투표를 저장하거나 취소합니다."""
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     conn = _connect()
     try:
-        if not _check_votable(conn, code, participant_id):
+        pid = _check_votable(conn, code, participant_token)
+        if pid is None:
             return None
         place = conn.execute(
             "SELECT 1 FROM places WHERE id = ? AND meeting_code = ?",
@@ -346,12 +366,12 @@ def save_place_vote(code, participant_id, place_id, voted):
                     "VALUES (?, ?, ?) "
                     "ON CONFLICT(place_id, participant_id) DO UPDATE SET "
                     "updated_at = excluded.updated_at",
-                    (place_id, participant_id, now),
+                    (place_id, pid, now),
                 )
             else:
                 conn.execute(
                     "DELETE FROM place_votes WHERE place_id = ? AND participant_id = ?",
-                    (place_id, participant_id),
+                    (place_id, pid),
                 )
         return True
     finally:

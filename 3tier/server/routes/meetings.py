@@ -46,12 +46,15 @@ def create_meeting():
 
     code = _new_code()
     pin = "".join(secrets.choice(string.digits) for _ in range(4))
-    participant_id = db.create_meeting(code, title, generate_password_hash(pin), organizer)
+    participant_id, participant_token = db.create_meeting(
+        code, title, generate_password_hash(pin), organizer
+    )
     # PIN은 지금 한 번만 보여 줍니다. 서버에는 해시만 남습니다.
     return jsonify({
         "meeting_code": code,
         "pin": pin,
         "participant_id": participant_id,
+        "participant_token": participant_token,
     }), 201
 
 
@@ -72,10 +75,14 @@ def join_meeting(code):
     if nickname is None:
         return _error("닉네임을 1~30자로 적어 주세요.", 400)
     try:
-        participant_id = db.add_participant(code, nickname)
+        participant_id, participant_token = db.add_participant(code, nickname)
     except db.DuplicateNickname:
         return _error("이미 있는 닉네임입니다.", 409)
-    return jsonify({"participant_id": participant_id, "nickname": nickname}), 201
+    return jsonify({
+        "participant_id": participant_id,
+        "participant_token": participant_token,
+        "nickname": nickname,
+    }), 201
 
 
 def _verify_pin_or_error(code):

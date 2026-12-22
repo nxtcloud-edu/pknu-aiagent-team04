@@ -1,5 +1,5 @@
 // 모임 만들기와 닉네임 참여 화면. 주소가 #/meet/<코드>이면 참여 화면, 아니면 만들기 화면입니다.
-import { initAdmin } from "./admin.js";
+import { initAdmin, renderAdmin } from "./admin.js";
 import { createMeeting, getMeeting, joinMeeting } from "./api.js";
 import { initSettlement, loadSettlement, resetSettlementState } from "./settlement.js";
 import { initTimeVote, renderTimeVote, resetVoteState } from "./vote.js";
@@ -32,6 +32,7 @@ $("create-form").addEventListener("submit", async (e) => {
     const r = await createMeeting($("title").value, $("organizer").value);
     localStorage.setItem(myKey(r.meeting_code), JSON.stringify({
       participant_id: r.participant_id,
+      participant_token: r.participant_token,
       nickname: $("organizer").value.trim(),
       pin: r.pin,
     }));
@@ -54,6 +55,18 @@ $("copy-link").addEventListener("click", () => {
 
 $("go-meeting").addEventListener("click", () => {
   location.hash = "#/meet/" + $("created-code").textContent;
+});
+
+$("enter-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  setError("enter-error", "");
+  const code = $("enter-code").value.trim().toLowerCase();
+  if (!/^[a-z0-9]+$/.test(code)) {
+    setError("enter-error", "모임 코드는 영문 소문자와 숫자만 입력해 주세요.");
+    return;
+  }
+  $("enter-code").value = "";
+  location.hash = "#/meet/" + code;
 });
 
 // ---- 참여 ----
@@ -160,6 +173,7 @@ async function openMeeting(code) {
     renderMeeting(meeting);
     const mine = renderMine(code);
     renderTimeVote(meeting, mine);
+    renderAdmin(meeting, mine);
     await loadSettlement(meeting, mine);
     show("view-join");
   } catch (err) {
@@ -176,6 +190,7 @@ $("join-form").addEventListener("submit", async (e) => {
     const r = await joinMeeting(currentCode, nickname);
     localStorage.setItem(myKey(currentCode), JSON.stringify({
       participant_id: r.participant_id,
+      participant_token: r.participant_token,
       nickname: r.nickname,
     }));
     $("nickname").value = "";

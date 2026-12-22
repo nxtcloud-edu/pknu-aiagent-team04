@@ -75,7 +75,9 @@ export function renderAdmin(data, mine) {
 
   const list = $("admin-payments-list");
   list.replaceChildren();
-  for (const m of data.member_summary || []) {
+  const members = data.member_summary || [];
+  $("admin-payments-empty").hidden = members.length > 0;
+  for (const m of members) {
     const li = document.createElement("li");
     li.className = "slot-card";
 
