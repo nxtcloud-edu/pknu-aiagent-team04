@@ -1,4 +1,4 @@
-"""가짜 웹 서버로 모임 불러오기와 정산 보내기를 확인한다. 실제 웹 서버와 엔진을 부르지 않는다.
+"""가짜 웹 서버로 모임 불러오기, 정산 보내기, 입금 상태 바꾸기를 확인한다. 실제 웹 서버와 엔진을 부르지 않는다.
 
 실행: python -m unittest discover tests
 """
@@ -20,7 +20,7 @@ from unittest import mock
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
 
 import dashboard  # noqa: E402
-from features import settlement, web_link  # noqa: E402
+from features import payments, settlement, web_link  # noqa: E402
 
 PIN = "7391"
 MEETING = {"meeting_code": "abc123", "title": "종강 모임", "confirmed_time": "2026-12-26 18:00",
@@ -36,6 +36,14 @@ class FakeWeb(BaseHTTPRequestHandler):
     def do_POST(self):
         raw = self.rfile.read(int(self.headers["Content-Length"]))
         self.server.sent.append((self.path, self.headers.get("X-Meeting-Pin"), raw))
+        self.reply()
+
+    def do_PATCH(self):
+        """입금 상태를 바꾼다. server.patch가 있으면 그 이름에서 그 답을 돌려준다."""
+        raw = self.rfile.read(int(self.headers["Content-Length"]))
+        self.server.sent.append((self.path, self.headers.get("X-Meeting-Pin"), raw))
+        change = json.loads(raw)
+        self.server.answer = self.server.patch.get(change["name"]) or (200, {"member_summary": [change]}, {})
         self.reply()
 
     def do_GET(self):
@@ -61,7 +69,7 @@ class WebLinkTest(unittest.TestCase):
         self.workspace = self.root / "workspace"
         self.workspace.mkdir()
         self.web = self.serve(HTTPServer(("127.0.0.1", 0), FakeWeb))
-        self.web.seen, self.web.sent = [], []
+        self.web.seen, self.web.sent, self.web.patch = [], [], {}
         self.web_answers(200, MEETING)
         self.use_api(f"http://127.0.0.1:{self.web.server_address[1]}")
         self.platform = dashboard.Platform(self.root, status_checker=lambda name: True,
@@ -96,9 +104,18 @@ class WebLinkTest(unittest.TestCase):
         self.web_answers(200, result)
         return result
 
-    def post(self, path, body):
-        request = urllib.request.Request(f"http://127.0.0.1:{self.app.server_address[1]}/api/{path}", method="POST",
-                                         data=json.dumps(body).encode())
+    def ask_payments(self, *changes):
+        """엔진이 payments.json을 쓴 상태를 만들고, 확인 카드에 보일 내용을 돌려준다."""
+        self.write("meeting.json", MEETING)
+        self.write("payments.json", [{"name": name, "paid": paid} for name, paid in changes])
+        return payments.pending(self.workspace)
+
+    def change(self, checked, pin=PIN):
+        return self.post("payments", {"pin": pin, "checked": checked})
+
+    def post(self, path, body, method="POST"):
+        request = urllib.request.Request(f"http://127.0.0.1:{self.app.server_address[1]}/api/{path}", method=method,
+                                         data=None if body is None else json.dumps(body).encode())
         try:
             with urllib.request.urlopen(request, timeout=20) as response:
                 return response.status, json.loads(response.read())
@@ -291,6 +308,96 @@ class WebLinkTest(unittest.TestCase):
             status, body = self.send(result)
         self.assertEqual(status, 502)
         self.assertIn("켜져 있는지", body["error"])
+
+    # ---- 입금 상태 바꾸기 ----
+
+    def test_payments_are_changed_one_by_one_after_the_check(self):
+        checked = self.ask_payments(("민수", True), ("지연", False))
+        self.assertEqual((checked["state"], checked["title"]), ("ready", "종강 모임"))
+        self.assertEqual(self.web.sent, [])   # 확인하기 전에는 보내지 않는다
+        self.assertEqual(self.change(checked), (200, {"state": "changed", "changes": checked["changes"]}))
+        self.assertEqual({(path, pin) for path, pin, _ in self.web.sent}, {("/api/meetings/abc123/payments", PIN)})
+        self.assertEqual([json.loads(raw) for _, _, raw in self.web.sent],
+                         [{"name": "민수", "paid": True}, {"name": "지연", "paid": False}])
+        self.assertFalse((self.workspace / "payments.json").exists())
+        note = self.platform.conversation()["messages"][-1]
+        self.assertEqual((note["role"], "민수 입금 완료, 지연 미입금" in note["text"]), ("note", True))
+        self.assertNotIn(PIN.encode(), b"".join(self.files().values()))
+        self.assertNotIn(PIN, json.dumps(self.platform.log.events, ensure_ascii=False))
+
+    def test_wrong_payments_are_explained_and_not_sent(self):
+        self.assertEqual(payments.pending(self.workspace), {"state": "none"})
+        self.write("payments.json", [{"name": "민수", "paid": True}])
+        self.assertIn("모임 정보", payments.pending(self.workspace)["message"])
+        wrong = {"철수": [{"name": "철수", "paid": True}], "총무 본인": [{"name": "총무", "paid": True}],
+                 "두 번": [{"name": "민수", "paid": True}, {"name": "민수", "paid": False}],
+                 "알 수 없습니다": [{"name": "민수", "paid": "완료"}], "모양": {"name": "민수"}, "명단에 없는": [{"paid": True}]}
+        self.write("meeting.json", MEETING)
+        for reason, value in wrong.items():
+            with self.subTest(reason=reason):
+                self.write("payments.json", value)
+                data = payments.pending(self.workspace)
+                self.assertEqual(data["state"], "error")
+                self.assertIn(reason, data["message"])
+                self.assertEqual(self.change(data)[0], 409)
+        (self.workspace / "payments.json").write_text("{", encoding="utf-8")
+        self.assertEqual(payments.pending(self.workspace)["state"], "error")
+        self.write("payments.json", [])
+        self.assertEqual(self.change(None)[0], 409)
+        self.assertEqual(self.web.sent, [])
+
+    def test_payments_changed_after_the_check_are_not_sent(self):
+        old = self.ask_payments(("민수", True))
+        self.ask_payments(("지연", True))
+        self.assertEqual(self.change(old)[0], 409)
+        self.platform.state = "busy"
+        self.assertEqual(self.change(payments.pending(self.workspace))[0], 409)
+        self.assertEqual(self.post("payments", None, "DELETE")[0], 409)
+        self.assertEqual(self.web.sent, [])
+        self.assertTrue((self.workspace / "payments.json").exists())
+
+    def test_only_the_people_who_failed_stay(self):
+        checked = self.ask_payments(("민수", True), ("지연", True))
+        self.web.patch = {"지연": (400, {"error": "정산 대상에 없는 이름입니다: 지연"}, {})}
+        status, body = self.change(checked)
+        self.assertEqual(status, 400)
+        self.assertIn("바꿨습니다: 민수 입금 완료. 바꾸지 못했습니다: 지연.", body["error"])
+        self.assertEqual(self.read("payments.json"), [{"name": "지연", "paid": True}])
+        self.web.patch = {}
+        self.assertEqual(self.change(payments.pending(self.workspace))[0], 200)
+        self.assertEqual(len(self.web.sent), 3)   # 민수는 다시 보내지 않는다
+
+    def test_errors_of_the_web_are_shown_and_the_request_stays(self):
+        checked = self.ask_payments(("민수", True))
+        same = {"member_summary": [{"name": "민수", "paid": False}]}   # 답은 왔지만 바뀌지 않았다
+        for answer, status, word in (((403, {"error": f"틀림 {PIN}"}, {}), 403, "틀림 ****"),
+                                     ((429, {"error": "막힘"}, {}), 429, "막힘"),
+                                     ((404, {"error": "아직 등록된 정산이 없습니다."}, {}), 404, "nice_meet 웹으로 보내기"),
+                                     ((404, {"error": "없는 모임입니다."}, {}), 404, "없는 모임"),
+                                     ((404, b"<html>", {}), 502, "기능이 아직 없습니다"),
+                                     ((405, b"<html>", {}), 502, "기능이 아직 없습니다"),
+                                     ((302, {}, {"Location": "/other"}), 502, "다른 주소"),
+                                     ((200, same, {}), 502, "확인하지 못했습니다"), ((200, [], {}), 502, "확인하지 못했습니다")):
+            with self.subTest(answer=str(answer)[:60]):
+                self.web.patch = {"민수": answer}
+                got, body = self.change(checked)
+                self.assertEqual(got, status)
+                self.assertIn(word, body["error"])
+        self.assertEqual(self.change(checked, "12")[0], 400)
+        self.assertEqual(payments.pending(self.workspace), checked)
+        self.assertEqual(self.web.seen, [])
+
+    def test_payments_can_be_cancelled_and_do_not_move_to_another_meeting(self):
+        self.ask_payments(("민수", True))
+        self.assertEqual(self.post("payments", None, "DELETE"), (200, {"state": "none"}))
+        self.assertFalse((self.workspace / "payments.json").exists())
+        self.ask_payments(("민수", True))
+        self.load()   # 같은 모임을 다시 불러오면 남는다
+        self.assertEqual(payments.pending(self.workspace)["state"], "ready")
+        self.web_answers(200, {**MEETING, "meeting_code": "new777"})
+        self.assertEqual(self.load("new777", replace=True)[0], 200)
+        self.assertEqual(payments.pending(self.workspace), {"state": "none"})
+        self.assertEqual(self.web.sent, [])
 
 
 if __name__ == "__main__":

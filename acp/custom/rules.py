@@ -5,7 +5,7 @@
 - "deny":  묻지 않고 거절한다.
 - "ask":   사람에게 묻는다. 대시보드에서는 허락 카드가 뜬다.
 
-총무 비서의 규칙: 지출 파일(expenses.json) 쓰기만 바로 허락하고, 인터넷과 명령 실행은 거절한다. 나머지는 묻는다.
+총무 비서의 규칙: 지출 파일(expenses.json)과 입금 상태 파일(payments.json) 쓰기만 바로 허락하고, 인터넷과 명령 실행은 거절한다. 나머지는 묻는다.
 고치면 대시보드를 다시 켜지 않아도 다음 요청부터 반영된다.
 이 함수가 오류를 내거나 셋이 아닌 값을 돌려주면 플랫폼은 "ask"로 처리하고 화면에 오류를 보인다.
 
@@ -26,7 +26,7 @@ Kiro Crew에서 비슷한 곳: src/kiro_crew/acp/client_permissions.py, src/kiro
 def decide(request):
     if request.url or request.kind in ("fetch", "execute"):
         return "deny"
-    if request.kind == "edit" and request.path == "expenses.json":
+    if request.kind == "edit" and request.path in ("expenses.json", "payments.json"):   # 입금 상태는 총무가 확인해야 웹에 간다
         return "allow"
     return "ask"
 

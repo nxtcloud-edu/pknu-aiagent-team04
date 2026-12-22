@@ -1,4 +1,4 @@
-"""nice_meet 웹과 잇는 곳. 확정한 모임을 가져와 workspace/meeting.json에 저장하고, 정산 결과를 보낸다.
+"""nice_meet 웹과 잇는 곳. 확정한 모임을 가져와 workspace/meeting.json에 저장하고, 정산 결과와 입금 상태를 보낸다.
 
 형식은 ../contract/API.md를 따른다.
 
@@ -19,7 +19,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlparse
 
-from features import notice, settlement
+from features import notice, payments, settlement
 
 DEFAULT_API = "http://127.0.0.1:8080"
 TIMEOUT_SECONDS = 5
@@ -31,11 +31,15 @@ ARCHIVE = "이전모임"
 
 
 class WebError(Exception):
-    """웹과 주고받지 못한 까닭. 메시지는 화면에 그대로 보인다. status는 대시보드가 돌려줄 HTTP 코드다."""
+    """웹과 주고받지 못한 까닭. 메시지는 화면에 그대로 보인다. status는 대시보드가 돌려줄 HTTP 코드다.
 
-    def __init__(self, message, status=502):
+    unknown은 웹 서버가 약속한 오류 글 없이 돌려준 HTTP 코드다. 그 요청을 모르는 서버인지 볼 때 쓴다.
+    """
+
+    def __init__(self, message, status=502, unknown=None):
         super().__init__(message)
         self.status = status
+        self.unknown = unknown
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -63,11 +67,12 @@ def _error_from(error, pin):
         message = None
     if error.code in PASS_STATUS and isinstance(message, str) and message:
         return WebError(message.replace(pin, "****"), error.code)
-    return WebError(f"웹 서버에서 오류가 났습니다({error.code}). nice_meet 웹 서버의 주소가 맞는지 확인하세요.")
+    return WebError(f"웹 서버에서 오류가 났습니다({error.code}). nice_meet 웹 서버의 주소가 맞는지 확인하세요.",
+                    unknown=error.code)
 
 
-def _ask_web(code, path, pin, body=None):
-    """웹 서버에 총무로서 요청하고 받은 JSON을 돌려준다. body가 있으면 보내고(POST), 없으면 가져온다(GET)."""
+def _ask_web(method, code, path, pin, body=None):
+    """웹 서버에 총무로서 요청하고 받은 JSON을 돌려준다."""
     if not CODE.fullmatch(code):
         raise WebError("모임 코드는 영문자와 숫자로 적어 주세요.", 400)
     if not PIN.fullmatch(pin):
@@ -76,7 +81,8 @@ def _ask_web(code, path, pin, body=None):
     if body is not None:
         headers["Content-Type"] = "application/json"
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
-    request = urllib.request.Request(f"{api_base()}/api/meetings/{code}/{path}", data=data, headers=headers)
+    request = urllib.request.Request(f"{api_base()}/api/meetings/{code}/{path}", data=data, headers=headers,
+                                     method=method)
     opener = urllib.request.build_opener(_NoRedirect, urllib.request.ProxyHandler({}))
     try:
         with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
@@ -97,7 +103,7 @@ def _ask_web(code, path, pin, body=None):
 def fetch_meeting(code, pin):
     """웹에서 확정한 모임을 가져온다. 실패하면 WebError."""
     code, pin = str(code or "").strip(), str(pin or "").strip()
-    return check_meeting(_ask_web(code, "export", pin), code)
+    return check_meeting(_ask_web("GET", code, "export", pin), code)
 
 
 def send_settlement(result, pin):
@@ -105,7 +111,7 @@ def send_settlement(result, pin):
 
     같은 모임에 다시 보내면 웹의 정산이 새 내용으로 바뀐다. 두 번 더해지지 않는다.
     """
-    saved = _ask_web(str(result["meeting_code"] or ""), "settlement", str(pin or "").strip(), result)
+    saved = _ask_web("POST", str(result["meeting_code"] or ""), "settlement", str(pin or "").strip(), result)
     try:
         dues = {m["name"]: m["total_due"] for m in saved["member_summary"]}
         same = saved["expenses"] == result["expenses"]
@@ -113,6 +119,24 @@ def send_settlement(result, pin):
         raise WebError("보냈지만 웹 서버의 응답이 약속한 모양이 아닙니다. 웹의 정산 현황을 확인하세요.") from None
     if not same or dues != {m["name"]: m["total_due"] for m in result["member_summary"]}:
         raise WebError("보냈지만 웹에 저장된 금액이 정산표와 다릅니다. 웹의 정산 현황을 확인하고 다시 보내 주세요.")
+
+
+def change_payment(code, change, pin):
+    """한 사람의 입금 상태를 웹에서 바꾸고, 정말 바뀌었는지 본다. change는 {"name", "paid"}. 실패하면 WebError."""
+    try:
+        saved = _ask_web("PATCH", str(code or ""), "payments", str(pin or "").strip(), change)
+    except WebError as error:
+        if error.unknown in (404, 405):
+            raise WebError("이 웹 서버에는 입금 상태를 바꾸는 기능이 아직 없습니다. 웹 서버를 최신 코드로 다시 켜 주세요.") from None
+        if error.status == 404 and "정산" in str(error):
+            raise WebError(f'{error} 먼저 정산표 아래의 "nice_meet 웹으로 보내기"를 눌러 주세요.', 404) from None
+        raise
+    try:
+        paid = {m["name"]: m["paid"] for m in saved["member_summary"]}.get(change["name"])
+    except (KeyError, TypeError):
+        paid = None
+    if paid is not change["paid"]:
+        raise WebError("웹에서 입금 상태가 바뀌었는지 확인하지 못했습니다. 웹의 정산 현황을 확인하세요.")
 
 
 def check_meeting(data, code):
@@ -176,6 +200,8 @@ def save_meeting(workspace, meeting):
             expenses.replace(folder / expenses.name)
         elif before["changed"]:
             expenses.unlink(missing_ok=True)   # 빈 목록
+        if before["changed"] or not (workspace / "meeting.json").is_file():
+            payments.keep(workspace, [])   # 앞 모임에서 확인을 기다리던 입금 상태를 새 모임에 쓰지 않는다
         temp.replace(workspace / "meeting.json")
     except OSError:
         if folder and (folder / expenses.name).is_file():

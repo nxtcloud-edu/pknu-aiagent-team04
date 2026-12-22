@@ -61,12 +61,14 @@ class CustomLoaderTest(unittest.TestCase):
     def test_decide_defaults_to_ask(self):
         self.assertEqual(custom_loader.decide({}, self.custom), ("ask", None))
 
-    def test_shipped_rules_allow_only_the_expense_file(self):
+    def test_shipped_rules_allow_only_the_expense_and_payment_files(self):
         def decide(kind, **kwargs):
             return custom_loader.decide(ToolRequest("engine", kind, **kwargs), ROOT / "custom")
         self.assertEqual(decide("edit", path="expenses.json"), ("allow", None))
+        self.assertEqual(decide("edit", path="payments.json"), ("allow", None))
         self.assertEqual(decide("edit", path="meeting.json"), ("ask", None))
-        for path in ("../expenses.json", "폴더/expenses.json", "C:/다른곳/expenses.json", "/tmp/expenses.json", ""):
+        for path in ("../expenses.json", "폴더/expenses.json", "C:/다른곳/expenses.json", "/tmp/expenses.json", "",
+                     "../payments.json", "폴더/payments.json", "payments.json.py"):
             self.assertEqual(decide("edit", path=path), ("ask", None), path)
         self.assertEqual(decide("delete", path="expenses.json"), ("ask", None))
         self.assertEqual(decide("execute", command="date"), ("deny", None))
@@ -85,7 +87,7 @@ class CustomLoaderTest(unittest.TestCase):
 
     def test_shipped_business_is_in_the_preamble(self):
         text = custom_loader.preamble(ROOT / "custom")
-        for word in ("총무 비서", "expenses.json", "되묻는다"):
+        for word in ("총무 비서", "expenses.json", "payments.json", "되묻는다"):
             self.assertIn(word, text)
 
     def test_decide_reads_file_each_time(self):
