@@ -2,7 +2,7 @@
 
 총무가 AI 에이전트에게 말로 부탁해 모임 정산과 공지를 끝내는 앱입니다. 총무의 PC에서 실행하고, 엔진은 Claude를 씁니다.
 
-> 정산 계산 코드(`features/settlement.py`)는 만들었고, 화면에는 아직 연결하지 않았습니다. 화면에서는 지금 엔진과 대화하고, 엔진이 도구(파일 쓰기, 명령, 인터넷)를 쓰려 할 때 허락을 묻는 데까지 됩니다. 만들 기능은 [계획/계획서.md](../계획/계획서.md)에 있습니다.
+> 지금은 쓴 돈을 채팅으로 말하면 정산표가 나오는 데까지 됩니다. 모임 불러오기 버튼은 아직 없어서, `../contract/meeting-export.json`을 `workspace/meeting.json`으로 복사해 씁니다. 만들 기능은 [계획/계획서.md](../계획/계획서.md)에 있습니다.
 
 수업 예제 [acp-starter](https://github.com/nxtcloud-edu/acp-starter)에서 시작했습니다. 아래의 엔진, API, 안전 모드 설명은 예제의 것입니다. 예제는 Claude 말고 Kiro와 Codex도 연결할 수 있어 함께 적혀 있습니다.
 
@@ -43,11 +43,12 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 |---|---|
 | 위 | 이름과 한 줄 소개(`custom/brand.json`), 지금 연결 상태, "설정" 버튼 |
 | "설정" 창의 엔진 카드 | 로그인 상태, 로그인, 연결, 로그아웃. 지금 대화의 엔진이 강조됩니다 |
-| 가운데 대화 | 질문과 답, 엔진이 쓴 도구, 허락 카드, "플랫폼이 보낸 안내". "새 대화"로 비웁니다 |
+| 왼쪽 대화 | 질문과 답, 엔진이 쓴 도구, 허락 카드, "플랫폼이 보낸 안내". "새 대화"로 비웁니다 |
+| 오른쪽 정산표 | `workspace/`의 `meeting.json`과 `expenses.json`으로 앱이 계산한 결과. 답이 끝날 때마다 새로 계산합니다 |
 
 - 대화는 하나입니다. 기록은 `conversations/`에 남고 커밋되지 않습니다. 앱을 다시 켜도 이어집니다.
 - 엔진을 바꿔 연결해도 대화가 이어집니다. 앱이 앞의 대화(최근 12개, 8000자 안)를 새 엔진에게 넘기기 때문입니다.
-- 허락 카드는 5분 안에 누르지 않으면 거절합니다. 무엇을 묻고 무엇을 바로 허락할지는 `custom/rules.py`에서 정합니다.
+- 허락 카드는 5분 안에 누르지 않으면 거절합니다. 무엇을 묻고 무엇을 바로 허락할지는 `custom/rules.py`에서 정합니다. 지금은 `expenses.json` 쓰기만 바로 허락하고, 인터넷과 명령은 거절하고, 나머지는 묻습니다.
 - 엔진이 일하는 폴더는 `workspace/`입니다. 엔진이 만든 파일은 커밋되지 않습니다(`.gitignore`).
 
 ## 구조
@@ -144,6 +145,7 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 | `GET /api/brand` | 이름, 한 줄 소개, 색 | `{"name", "tagline", "accent"}` |
 | `GET /api/engines` | 엔진 목록, 설치·로그인 상태, 로그인 방식 | `{"engines": [{"name", "installed", "loggedIn", "loginMode", "loginCommand", "canLogout"}]}` |
 | `GET /api/state` | 지금 연결 상태와 답을 쓰는 중인 차례의 사건. 화면을 처음 열 때 부릅니다 | `{"state", "engine", "conversation", "live", "last", "epoch"}` |
+| `GET /api/settlement` | 정산표. 작업 폴더의 파일로 계산합니다 | `{"state"}`. `ready`이면 `settlement`(`../contract/settlement.json`의 꼴)와 `totals`(`charged`, `to_collect`), `no_expenses`이면 `title`과 `participants`, `error`이면 `message`. 모임이 없으면 `no_meeting` |
 | `GET /api/conversation` | 지금 대화. 메시지의 꼴은 `conversations.py` 머리에 있습니다 | `{"id", "engine", "created", "updated", "messages"}` |
 | `POST /api/conversation/new` | 새 대화. 엔진 세션을 닫습니다 | `201`. 답을 쓰는 중이면 `409` |
 | `POST /api/connect` `{"engine"}` | 엔진 연결. 엔진을 바꾸면 앞의 대화를 새 엔진에 넘깁니다 | `202`. 없는 엔진은 `400`, 답을 쓰는 중이면 `409` |

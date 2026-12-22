@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <!-- 위: 앱 이름과 한 줄 소개(custom/brand.json), 연결 상태, 설정 버튼. 가운데: 대화. 엔진은 설정 창에 있다.
+  <!-- 위: 앱 이름과 한 줄 소개(custom/brand.json), 연결 상태, 설정 버튼. 왼쪽: 대화. 오른쪽: 정산표. 엔진은 설정 창에 있다.
        색은 style.css 맨 위의 토큰에서 바꾼다. 동작은 app.js에 있다. -->
   <header class="top">
     <div>
@@ -36,6 +36,14 @@
         <textarea id="text" rows="2" placeholder="맡길 일을 적어 주세요. Enter로 보내고, Shift+Enter로 줄을 바꿉니다."></textarea>
         <button type="submit" id="send">보내기</button>
       </form>
+    </section>
+
+    <!-- 정산표: 앱이 계산한 결과(/api/settlement). app.js가 채운다 -->
+    <section class="receipt-side" aria-labelledby="receipt-title">
+      <div class="receipt">
+        <h2 id="receipt-title">정산표</h2>
+        <div id="receipt" aria-live="polite"></div>
+      </div>
     </section>
   </main>
 

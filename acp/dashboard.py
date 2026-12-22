@@ -4,7 +4,7 @@
       python dashboard.py --no-browser   (브라우저를 열지 않는다)
 
 서버는 JSON API만 낸다. 화면(app/static/)은 그 API를 부르는 클라이언트다.
-하는 일: 엔진 목록과 로그인, 엔진 연결(한 번에 하나), 대화 하나, 허락 카드.
+하는 일: 엔진 목록과 로그인, 엔진 연결(한 번에 하나), 대화 하나, 허락 카드, 정산표.
 custom/의 파일(이름과 색, 업무, 허락 규칙)은 custom_loader.py가 읽어 잇는다.
 대화 기록은 conversations.py가 conversations/에 파일로 남긴다.
 """
@@ -26,6 +26,7 @@ import custom_loader
 import engines
 from conversations import ConversationError, ConversationStore
 from engines import EngineError
+from features import settlement
 
 ROOT = pathlib.Path(__file__).parent
 STATIC = ROOT / "app" / "static"
@@ -518,6 +519,8 @@ def make_handler(platform):
                     return self.send_json(200, custom_loader.brand(platform.custom))
                 if parts == ["api", "state"]:
                     return self.send_json(200, platform.snapshot())
+                if parts == ["api", "settlement"]:
+                    return self.send_json(200, settlement.table(platform.workspace))
                 if parts == ["api", "conversation"]:
                     return self.send_json(200, platform.conversation())
                 if parts == ["api", "events"]:

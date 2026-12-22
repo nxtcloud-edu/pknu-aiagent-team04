@@ -242,6 +242,56 @@ function permissionCard(event) {
   cards[event.id] = card;
 }
 
+// ---- 정산표 ----
+
+const won = (amount) => amount.toLocaleString("ko-KR") + "원";
+
+async function loadSettlement() {
+  renderSettlement(await api("GET", "/api/settlement"));
+}
+
+function receiptRow(name, amount, className) {
+  const row = el("div", "receipt-row" + (className ? " " + className : ""));
+  row.append(el("span", "", name), el("span", "amount", amount));
+  return row;
+}
+
+// 금액은 서버가 계산한 것을 그대로 보인다. 화면에서 계산하지 않는다.
+function renderSettlement(data) {
+  const box = $("receipt");
+  box.innerHTML = "";
+  if (data.state === "no_meeting") {
+    box.append(el("p", "receipt-note", "모임 정보가 없습니다. 모임을 불러오면 정산할 수 있습니다."));
+    return;
+  }
+  if (data.state === "no_expenses") {
+    box.append(el("p", "receipt-meeting", data.title || ""), el("p", "receipt-note", `참여자 ${data.participants.join(", ")}`),
+               el("p", "receipt-note", "쓴 돈을 채팅으로 말하면 여기에 정산표가 나옵니다."));
+    return;
+  }
+  if (data.state === "error") {
+    box.append(el("p", "receipt-note error", `계산하지 못했습니다. ${data.message}`));
+    return;
+  }
+  const s = data.settlement;
+  box.append(el("p", "receipt-meeting", s.title || ""),
+             el("p", "receipt-note", [s.confirmed_time, s.confirmed_place].filter(Boolean).join(" · ")));
+  const spent = el("div", "receipt-part");
+  for (const e of s.expenses) {
+    spent.append(receiptRow(e.item, won(e.total_amount)),
+                 el("p", "receipt-note", `${e.targets.join(", ")} · ${e.targets.length}명 · 1인당 ${won(e.per_person_amount)}`));
+  }
+  const dues = el("div", "receipt-part");
+  dues.append(el("h3", "", "낼 돈"));
+  for (const m of s.member_summary) {
+    const organizer = m.name === s.organizer;
+    dues.append(receiptRow(organizer ? `${m.name} (보내지 않음)` : m.name, won(m.total_due), organizer ? "muted" : ""));
+  }
+  const total = el("div", "receipt-part");
+  total.append(receiptRow("합계", won(data.totals.charged)), receiptRow("총무가 받을 돈", won(data.totals.to_collect), "total"));
+  box.append(spent, dues, total);
+}
+
 // ---- 서버의 사건을 화면에 옮긴다 ----
 
 // 답을 쓰는 중인 차례의 사건. 대화 기록에는 차례가 끝나야 남으므로 그동안은 사건으로 그린다.
@@ -281,10 +331,11 @@ function handle(event) {
     case "preamble": preambleNote(event); break;
     case "note": add("note", event.text); loadConversation(false).catch(showError); break;
     case "record_error": add("note error", event.message); break;
-    case "done": add("note", `${event.stopLabel} · ${event.usage}`); answer = null; break;
+    case "done": add("note", `${event.stopLabel} · ${event.usage}`); answer = null; loadSettlement().catch(showError); break;
     case "status":
       if (event.state === "error" && event.message) {
         add("note error", `오류: ${event.message}`);
+        loadSettlement().catch(showError);   // 멈추기 전에 지출을 고쳤을 수 있다
         $("settings-error").textContent = event.message;
       }
       setStatus(event);
@@ -345,6 +396,7 @@ async function start() {
   for (const event of state.live) if (LIVE.includes(event.type)) renderLive(event);
   setStatus(state);
   renderEngines();
+  loadSettlement().catch(showError);
   loadEngines().catch(showError);   // 로그인 상태를 보는 데 시간이 걸려서 기다리지 않는다
 }
 

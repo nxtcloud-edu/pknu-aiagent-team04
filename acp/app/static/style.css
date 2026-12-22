@@ -14,6 +14,9 @@
   /* 강조. brand.json의 accent가 덮어쓴다 */
   --accent: #087F87;
   --on-accent: #FFFFFF;   /* 강조색 위의 글자 */
+  /* 정산표의 영수증 종이 */
+  --paper: #FFFDF6;
+  --paper-line: #CFC3A8;
   /* 상태 */
   --ok: #1F7A3A;
   --warn: #A15C07;
@@ -38,6 +41,8 @@
     --text: #E6EDF3;
     --muted: #93A1AE;
     --line: #2B3742;
+    --paper: #26221B;
+    --paper-line: #5A5140;
     --ok: #4CC27A;
     --warn: #E3A341;
     --error: #F2706A;
@@ -76,13 +81,13 @@ button:disabled { opacity: 0.45; cursor: default; }
 .top-right { display: flex; align-items: center; gap: 8px; }
 .top-right button { white-space: nowrap; }
 
-/* 틀: 가운데에 대화 하나 */
-.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px;
-          width: 100%; max-width: 1040px; margin: 0 auto; }
+/* 틀: 왼쪽 대화, 오른쪽 정산표. 좁은 화면에서는 위아래로 놓는다 */
+.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; padding: 16px;
+          width: 100%; max-width: 1240px; margin: 0 auto; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; min-height: 0; }
 @media (max-width: 760px) {
   html, body { height: auto; }
-  .layout { padding: 12px 16px; }
+  .layout { grid-template-columns: minmax(0, 1fr); padding: 12px 16px; }
   .chat { min-height: 70vh; }
 }
 
@@ -126,6 +131,22 @@ details.msg summary { cursor: pointer; }
 .card { align-self: flex-start; max-width: 85%; border: 1px solid var(--warn); background: var(--warn-soft);
         border-radius: var(--radius); padding: 10px 12px; font-size: 14px; }
 .card .detail { font-family: var(--mono); font-size: 12.5px; white-space: pre-wrap; word-break: break-word; margin-top: 4px; }
+
+/* 정산표: 영수증. 아래 끝은 톱니 모양으로 자른다 */
+.receipt-side { min-height: 0; overflow-y: auto; }
+.receipt { background: var(--paper); padding: 20px 18px 28px; font-family: var(--mono); font-size: 13.5px;
+           border-top: 3px solid var(--accent);
+           mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%; }
+.receipt h2 { text-align: center; letter-spacing: 0.3em; text-indent: 0.3em; }
+.receipt h3 { margin: 0 0 4px; font-size: 13px; }
+.receipt-meeting { text-align: center; font-weight: bold; }
+.receipt-meeting + .receipt-note { text-align: center; }
+.receipt-note { color: var(--muted); font-size: 12px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.receipt-note.error { color: var(--error); }
+.receipt-part { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--paper-line); }
+.receipt-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; overflow-wrap: anywhere; }
+.receipt-row .amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.receipt-row.total { font-weight: bold; font-size: 16px; }
 
 /* 연결하라는 안내 */
 .connect-hint { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px;
