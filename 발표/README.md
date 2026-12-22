@@ -2,4 +2,4 @@
 
 발표 자료는 이 폴더에 둡니다. 형식은 자유입니다(PDF, 슬라이드 파일, HTML).
 
-이야기할 순서는 [acp-starter의 안내/최종과제.md](https://github.com/nxtcloud-edu/acp-starter/blob/main/안내/최종과제.md)의 "발표에서 이야기할 것"을 참고합니다. 시연 화면은 캡처해서 `발표/캡처/`에도 남겨 둡니다. 시연이 잘 안 될 때 캡처로 설명할 수 있습니다.
+우리 발표의 순서는 [발표_순서.md](발표_순서.md)에 정리합니다. 수업에서 준 순서는 [acp-starter의 안내/최종과제.md](https://github.com/nxtcloud-edu/acp-starter/blob/main/안내/최종과제.md)의 "발표에서 이야기할 것"에 있습니다. 시연 화면은 캡처해서 `발표/캡처/`에도 남겨 둡니다. 시연이 잘 안 될 때 캡처로 설명할 수 있습니다.

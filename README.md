@@ -41,6 +41,12 @@
 
 주고받는 형식은 [contract/API.md](contract/API.md)에 있습니다.
 
+## 처음 보는 사람이 읽을 순서
+
+1. [계획/기획안.md](계획/기획안.md)와 [계획/계획서.md](계획/계획서.md)에서 무엇을 왜 만드는지 봅니다.
+2. [contract/API.md](contract/API.md)에서 두 서비스가 주고받는 형식을 봅니다.
+3. 맡은 폴더로 갑니다. 총무 비서는 [acp/README.md](acp/README.md)부터 읽습니다.
+
 ## 폴더
 
 | 폴더 | 내용 | 담당 |
