@@ -5,11 +5,13 @@
 - 돌려주는 모양은 ../contract/settlement.json과 같다.
 
 눈으로 확인하기: acp 폴더에서 python -m features.settlement
-workspace/에 meeting.json과 expenses.json이 있으면 그것을, 없으면 예시 모임을 계산한다.
+workspace/에 meeting.json과 expenses.json이 둘 다 있으면 그것을, 둘 다 없으면 예시 모임을 계산한다.
+하나만 있으면 계산하지 않고 없는 파일을 알린다. 계산하지 못하면 종료 코드 1로 끝난다.
 """
 
 import json
 import pathlib
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WORKSPACE = ROOT / "workspace"
@@ -97,20 +99,25 @@ def _load(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def main():
-    meeting_file, expenses_file = WORKSPACE / "meeting.json", WORKSPACE / "expenses.json"
+def main(workspace=WORKSPACE):
+    """계산 결과를 출력하고 종료 코드를 돌려준다. 0은 계산함, 1은 계산하지 못함."""
+    meeting_file, expenses_file = workspace / "meeting.json", workspace / "expenses.json"
+    missing = [f.name for f in (meeting_file, expenses_file) if not f.is_file()]
+    if len(missing) == 1:   # 예시를 보여 주면 실제 정산으로 오해할 수 있다
+        print(f"계산하지 못했습니다: workspace에 {missing[0]} 파일이 없습니다.")
+        return 1
     try:
-        if meeting_file.is_file() and expenses_file.is_file():
+        if not missing:
             print("workspace의 모임과 지출을 계산합니다.")
             meeting, expenses = _load(meeting_file), _load(expenses_file)
         else:
-            print("예시 모임을 계산합니다.")
+            print("예시 모임을 계산합니다. 실제 정산이 아닙니다.")
             meeting = _load(EXAMPLE)
             expenses = meeting["expenses"]
         result = settle(meeting, expenses)
     except (OSError, ValueError, SettlementError) as error:
         print(f"계산하지 못했습니다: {error}")
-        return
+        return 1
     print(f"\n[{result['title']}]")
     for e in result["expenses"]:
         print(f"- {e['item']}: {e['total_amount']:,}원, {len(e['targets'])}명, 1인당 {e['per_person_amount']:,}원")
@@ -120,7 +127,8 @@ def main():
         print(f"- {m['name']}: {m['total_due']:,}원{note}")
     total = totals(result)
     print(f"\n합계 {total['charged']:,}원, 총무가 받을 돈 {total['to_collect']:,}원")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

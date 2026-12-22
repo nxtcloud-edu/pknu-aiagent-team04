@@ -3,14 +3,17 @@
 실행: python -m unittest discover tests
 """
 
+import contextlib
+import io
 import json
 import pathlib
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
 
-from features.settlement import EXAMPLE, SettlementError, per_person, settle, totals  # noqa: E402
+from features.settlement import EXAMPLE, SettlementError, main, per_person, settle, totals  # noqa: E402
 
 NAMES = ["민수", "지연", "영희", "지훈", "총무"]
 MEETING = {"meeting_code": "abc123", "title": "종강 모임", "confirmed_time": "2026-12-26 18:00",
@@ -64,6 +67,45 @@ class SettlementTest(unittest.TestCase):
         for change in ({"participants": []}, {"organizer": "철수"}, {"participants": NAMES + ["민수"]}):
             with self.subTest(change=change), self.assertRaises(SettlementError):
                 settle(dict(MEETING, **change), [expense()])
+
+    def run_main(self, **files):
+        """임시 폴더에 파일을 두고 실행한다. 종료 코드와 출력한 글을 돌려준다."""
+        with tempfile.TemporaryDirectory() as folder:
+            for name, value in files.items():
+                text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+                (pathlib.Path(folder) / f"{name}.json").write_text(text, encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = main(pathlib.Path(folder))
+        return code, out.getvalue()
+
+    def test_command_uses_both_files(self):
+        code, text = self.run_main(meeting=MEETING, expenses=[expense()])
+        self.assertEqual(code, 0)
+        self.assertIn("합계 10,002원, 총무가 받을 돈 6,668원", text)
+        self.assertNotIn("예시", text)
+
+    def test_command_without_files_says_it_is_an_example(self):
+        code, text = self.run_main()
+        self.assertEqual(code, 0)
+        self.assertIn("실제 정산이 아닙니다", text)
+        self.assertIn("합계 175,000원", text)
+
+    def test_command_with_one_file_names_the_missing_one(self):
+        for files, missing in (({"meeting": MEETING}, "expenses.json"), ({"expenses": [expense()]}, "meeting.json")):
+            with self.subTest(missing=missing):
+                code, text = self.run_main(**files)
+                self.assertEqual(code, 1)
+                self.assertIn(f"{missing} 파일이 없습니다", text)
+                self.assertNotIn("합계", text)
+
+    def test_command_fails_on_bad_files(self):
+        for expenses in ("{", [], [expense(targets=["철수"])]):
+            with self.subTest(expenses=expenses):
+                code, text = self.run_main(meeting=MEETING, expenses=expenses)
+                self.assertEqual(code, 1)
+                self.assertIn("계산하지 못했습니다", text)
+                self.assertNotIn("합계", text)
 
 
 if __name__ == "__main__":
