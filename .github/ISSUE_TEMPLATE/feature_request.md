@@ -12,8 +12,8 @@ assignees: ''
 
 ## 어느 쪽 일인가요?
 
-- [ ] 언제봐 (`web/`, `server/`)
-- [ ] 총무 비서 (`app/`, `custom/`, `dashboard.py`, `settlement.py`, `notice.py`)
+- [ ] 언제봐 (`when-meet/`)
+- [ ] 총무 비서 (`acp-helper/`)
 - [ ] 설명 페이지 (`pages/`)
 
 ## 할 일

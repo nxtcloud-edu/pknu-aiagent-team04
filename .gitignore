@@ -6,11 +6,6 @@
 *.key
 .homes/
 
-# 총무 비서가 실행하면서 만드는 파일
-conversations/
-workspace/*
-!workspace/.gitkeep
-
 # Python
 __pycache__/
 *.pyc
