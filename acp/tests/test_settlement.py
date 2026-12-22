@@ -13,7 +13,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
 
-from features.settlement import EXAMPLE, SettlementError, main, per_person, settle, totals  # noqa: E402
+from features.settlement import EXAMPLE, SettlementError, main, per_person, settle, table, totals  # noqa: E402
 
 NAMES = ["민수", "지연", "영희", "지훈", "총무"]
 MEETING = {"meeting_code": "abc123", "title": "종강 모임", "confirmed_time": "2026-12-26 18:00",
@@ -67,6 +67,30 @@ class SettlementTest(unittest.TestCase):
         for change in ({"participants": []}, {"organizer": "철수"}, {"participants": NAMES + ["민수"]}):
             with self.subTest(change=change), self.assertRaises(SettlementError):
                 settle(dict(MEETING, **change), [expense()])
+
+    def test_table_for_the_screen(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = pathlib.Path(folder)
+
+            def write(name, text):
+                (folder / name).write_text(text, encoding="utf-8")
+                return table(folder)
+            self.assertEqual(table(folder), {"state": "no_meeting"})
+            waiting = write("meeting.json", json.dumps(MEETING))
+            self.assertEqual((waiting["state"], waiting["participants"]), ("no_expenses", NAMES))
+            ready = write("expenses.json", json.dumps([expense()]))
+            self.assertEqual((ready["state"], ready["totals"]["to_collect"]), ("ready", 6668))
+            self.assertEqual(ready["settlement"], settle(MEETING, [expense()]))
+            example = json.loads(EXAMPLE.read_text(encoding="utf-8"))["expenses"]
+            shown = write("expenses.json", json.dumps(example))
+            self.assertEqual({m["name"]: m["total_due"] for m in shown["settlement"]["member_summary"]},
+                             {"민수": 24000, "지연": 30250, "영희": 45250, "지훈": 45250, "총무": 30250})
+            self.assertEqual(shown["totals"], {"charged": 175000, "to_collect": 144750})
+            for text, message in ((json.dumps([expense(targets=["철수"])]), "명단에 없는 이름"), ("[", "expenses.json")):
+                broken = write("expenses.json", text)
+                self.assertEqual(broken["state"], "error")
+                self.assertIn(message, broken["message"])
+                self.assertNotIn("settlement", broken)
 
     def run_main(self, **files):
         """임시 폴더에 파일을 두고 실행한다. 종료 코드와 출력한 글을 돌려준다."""

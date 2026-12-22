@@ -12,6 +12,8 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
 
 import custom_loader  # noqa: E402
+import engines  # noqa: E402
+from engines import ToolRequest  # noqa: E402
 
 ROOT = pathlib.Path(__file__).parent.parent
 
@@ -58,7 +60,33 @@ class CustomLoaderTest(unittest.TestCase):
 
     def test_decide_defaults_to_ask(self):
         self.assertEqual(custom_loader.decide({}, self.custom), ("ask", None))
-        self.assertEqual(custom_loader.decide({}, ROOT / "custom"), ("ask", None))
+
+    def test_shipped_rules_allow_only_the_expense_file(self):
+        def decide(kind, **kwargs):
+            return custom_loader.decide(ToolRequest("engine", kind, **kwargs), ROOT / "custom")
+        self.assertEqual(decide("edit", path="expenses.json"), ("allow", None))
+        self.assertEqual(decide("edit", path="meeting.json"), ("ask", None))
+        for path in ("../expenses.json", "폴더/expenses.json", "C:/다른곳/expenses.json", "/tmp/expenses.json", ""):
+            self.assertEqual(decide("edit", path=path), ("ask", None), path)
+        self.assertEqual(decide("delete", path="expenses.json"), ("ask", None))
+        self.assertEqual(decide("execute", command="date"), ("deny", None))
+        self.assertEqual(decide("fetch", url="https://example.com"), ("deny", None))
+        self.assertEqual(decide("read", url="https://example.com"), ("deny", None))
+
+    def test_engine_paths_are_judged_from_the_workspace(self):
+        # 엔진은 절대 경로를 보낸다. 작업 폴더 바로 아래의 파일만 "expenses.json"이 된다.
+        workspace = self.custom / "workspace"
+        workspace.mkdir()
+        engine = engines.make(engines.names()[0], workspace)
+        for path, decision in ((workspace / "expenses.json", "allow"), (workspace / "하위" / "expenses.json", "ask"),
+                               (workspace / ".." / "expenses.json", "ask")):
+            request = engine.tool_request({"kind": "edit", "locations": [{"path": str(path)}]})
+            self.assertEqual(custom_loader.decide(request, ROOT / "custom"), (decision, None), path)
+
+    def test_shipped_business_is_in_the_preamble(self):
+        text = custom_loader.preamble(ROOT / "custom")
+        for word in ("총무 비서", "expenses.json", "되묻는다"):
+            self.assertIn(word, text)
 
     def test_decide_reads_file_each_time(self):
         self.write("rules.py", "def decide(request):\n    return 'allow'\n")
