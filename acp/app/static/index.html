@@ -40,6 +40,7 @@
 
     <!-- 정산표: 앱이 계산한 결과(/api/settlement). app.js가 채운다 -->
     <section class="receipt-side" aria-labelledby="receipt-title">
+      <button type="button" id="open-meeting" class="ghost load-button">모임 불러오기</button>
       <div class="receipt">
         <h2 id="receipt-title">정산표</h2>
         <div id="receipt" aria-live="polite"></div>
@@ -58,6 +59,29 @@
     <p class="muted small">로그인한 엔진을 골라 연결합니다. 엔진을 바꿔도 대화는 이어집니다.</p>
     <p id="settings-error" class="settings-error" role="alert"></p>
     <div id="engine-list" class="engine-list"></div>
+  </dialog>
+
+  <!-- 모임 불러오기 창: 코드와 PIN을 넣는 칸, 모임을 바꿀지 묻는 칸, 불러온 모임. 셋 가운데 하나만 보인다(/api/meeting) -->
+  <dialog id="meeting" class="settings" aria-labelledby="meeting-title">
+    <div class="settings-head">
+      <h2 id="meeting-title">모임 불러오기</h2>
+      <button type="button" id="close-meeting" class="ghost">닫기</button>
+    </div>
+    <form id="meeting-form" class="meeting-form" autocomplete="off">
+      <p class="muted small">nice_meet 웹에서 확정한 모임을 가져옵니다. PIN은 저장하지 않습니다.</p>
+      <label>모임 코드<input id="meeting-code" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+      <label>총무 PIN<input id="meeting-pin" type="password" inputmode="numeric" maxlength="4" placeholder="숫자 4자리" autocomplete="off" required></label>
+      <button type="submit" id="meeting-submit">불러오기</button>
+    </form>
+    <div id="meeting-confirm" hidden>
+      <p id="meeting-question"></p>
+      <div class="actions">
+        <button type="button" id="meeting-replace">바꾸기</button>
+        <button type="button" id="meeting-keep" class="ghost">취소</button>
+      </div>
+    </div>
+    <div id="meeting-result" tabindex="-1" hidden></div>
+    <p id="meeting-error" class="settings-error" role="alert"></p>
   </dialog>
 
   <!-- 공지문 창: 미리보기와 복사용 글(/api/notice) -->

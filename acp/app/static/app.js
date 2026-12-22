@@ -262,7 +262,7 @@ function renderSettlement(data) {
   box.innerHTML = "";
   $("open-notice").hidden = data.state !== "ready";
   if (data.state === "no_meeting") {
-    box.append(el("p", "receipt-note", "모임 정보가 없습니다. 모임을 불러오면 정산할 수 있습니다."));
+    box.append(el("p", "receipt-note", "모임 정보가 없습니다. \"모임 불러오기\"를 누르세요."));
     return;
   }
   if (data.state === "no_expenses") {
@@ -292,6 +292,78 @@ function renderSettlement(data) {
   total.append(receiptRow("합계", won(data.totals.charged)), receiptRow("총무가 받을 돈", won(data.totals.to_collect), "total"));
   box.append(spent, dues, total);
 }
+
+// ---- 모임 불러오기 ----
+
+// 창 안의 세 칸 가운데 하나만 보인다: meeting-form(입력), meeting-confirm(바꿀지 묻기), meeting-result(불러온 모임)
+function showMeetingPart(id) {
+  for (const part of ["meeting-form", "meeting-confirm", "meeting-result"]) $(part).hidden = part !== id;
+}
+
+function openMeeting() {
+  $("meeting-pin").value = "";
+  $("meeting-error").textContent = "";
+  showMeetingPart("meeting-form");
+  $("meeting").showModal();
+  $("meeting-code").focus();
+}
+
+async function loadMeeting(replace) {
+  const buttons = [$("meeting-submit"), $("meeting-replace"), $("meeting-keep")];
+  if (buttons[0].disabled) return;   // 불러오는 중에 또 누르면 넘긴다
+  for (const b of buttons) b.disabled = true;
+  $("meeting-submit").textContent = "불러오는 중…";
+  $("meeting-error").textContent = "";
+  try {
+    const data = await api("POST", "/api/meeting",
+                           { code: $("meeting-code").value.trim(), pin: $("meeting-pin").value.trim(), replace });
+    if (!$("meeting").open && data.state === "confirm") return;   // 기다리는 사이에 창을 닫았다
+    if (data.state === "confirm") askReplace(data);
+    else showMeeting(data);
+  } catch (e) {
+    showMeetingPart("meeting-form");
+    $("meeting-error").textContent = e.message;
+    $("meeting-pin").value = "";
+    $("meeting-pin").focus();
+  } finally {
+    for (const b of buttons) b.disabled = false;
+    $("meeting-submit").textContent = "불러오기";
+    if (!$("meeting-confirm").hidden) $("meeting-replace").focus();
+  }
+}
+
+function askReplace(data) {
+  const current = data.current ? `지금은 "${data.current}" 모임입니다. ` : "";
+  const kept = data.expenses ? "적어 둔 지출은 지우지 않고 따로 보관하고, " : "";
+  $("meeting-question").textContent = `${current}"${data.title}" 모임으로 바꿀까요? ${kept}대화를 새로 시작합니다.`;
+  showMeetingPart("meeting-confirm");
+}
+
+function showMeeting(data) {
+  const m = data.meeting;
+  const box = $("meeting-result");
+  $("meeting-pin").value = "";
+  box.replaceChildren(el("h3", "", m.title), el("p", "", `${m.confirmed_time} · ${m.confirmed_place}`),
+                      el("p", "", `참여자 ${m.participants.length}명: ${m.participants.join(", ")}`),
+                      el("p", "", `총무: ${m.organizer}`));
+  if (data.archived) box.append(el("p", "muted small", `앞 모임의 지출은 workspace/${data.archived}에 보관했습니다.`));
+  box.append(el("p", "muted small", (data.changed ? "대화를 새로 시작했습니다. " : "") + "이제 쓴 돈을 채팅으로 말하세요."));
+  showMeetingPart("meeting-result");
+  box.focus();
+  loadSettlement().catch(showError);
+}
+
+$("open-meeting").onclick = openMeeting;
+$("meeting-form").onsubmit = (event) => { event.preventDefault(); loadMeeting(false); };
+$("meeting-replace").onclick = () => loadMeeting(true);
+$("meeting-keep").onclick = () => $("meeting").close();
+$("close-meeting").onclick = () => $("meeting").close();
+$("meeting").addEventListener("close", () => {   // PIN을 화면에 남기지 않는다. 닫힘 사건은 늦게 올 수 있어, 다시 연 창이면 넘긴다
+  if (!$("meeting").open) $("meeting-pin").value = "";
+});
+$("meeting").addEventListener("click", (event) => {
+  if (event.target === $("meeting")) $("meeting").close();
+});
 
 // ---- 공지문 ----
 
@@ -378,6 +450,7 @@ function handle(event) {
       }
       setStatus(event);
       break;
+    case "meeting": loadSettlement().catch(showError); break;   // 다른 탭에서 모임을 불러왔을 때도 정산표를 바꾼다
     case "conversation": loadConversation(true).catch(showError); break;
     case "login":
       S.login[event.engine] = event;

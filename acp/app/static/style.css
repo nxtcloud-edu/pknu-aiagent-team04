@@ -150,6 +150,15 @@ details.msg summary { cursor: pointer; }
 
 .receipt-button { display: block; width: 100%; margin-top: 16px; font-family: var(--font); }
 
+/* 모임 불러오기 */
+.load-button { display: block; width: 100%; margin-bottom: 12px; background: var(--surface); }
+.meeting-form { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.meeting-form label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.meeting-form input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+                      background: var(--sunken); color: var(--text); }
+.meeting-form input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+#meeting-confirm, #meeting-result { margin-top: 8px; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; outline: none; }
+
 /* 공지문 창 */
 .notice { width: min(560px, calc(100vw - 32px)); }
 .notice textarea { width: 100%; margin-top: 6px; resize: vertical; font: inherit; font-size: 13.5px; line-height: 1.6; padding: 10px;
