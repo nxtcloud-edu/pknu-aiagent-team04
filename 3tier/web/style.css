@@ -52,3 +52,89 @@ button {
 }
 
 li { margin: 6px 0; }
+
+.muted { color: #666; font-size: 14px; }
+
+.confirmed-banner {
+  padding: 10px 12px;
+  background: #e6fcf5;
+  border: 1px solid #20c997;
+  border-radius: 6px;
+  color: #087f5b;
+  font-weight: bold;
+}
+
+.slot-form {
+  margin: 12px 0 16px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 8px;
+}
+
+.slot-inputs {
+  display: flex;
+  gap: 8px;
+}
+
+.slot-inputs label {
+  flex: 1;
+  margin: 0 0 8px;
+}
+
+.slot-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+
+.slot-card {
+  margin: 10px 0;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+}
+
+.slot-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.slot-detail {
+  margin-top: 6px;
+  font-size: 14px;
+  color: #495057;
+}
+
+.badge-ok { background: #2b8a3e; }
+.badge-warn { background: #d9480f; }
+
+.vote-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.vote-btn {
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 14px;
+  color: #495057;
+  background: #f1f3f5;
+  border: 1px solid #ced4da;
+}
+
+.vote-btn.active-yes {
+  color: #fff;
+  background: #2b8a3e;
+  border-color: #2b8a3e;
+}
+
+.vote-btn.active-no {
+  color: #fff;
+  background: #c92a2a;
+  border-color: #c92a2a;
+}

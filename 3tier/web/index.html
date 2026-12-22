@@ -51,6 +51,27 @@
       </form>
       <p id="me" hidden>참여 중: <strong id="me-name"></strong></p>
       <p id="join-error" class="error" role="alert"></p>
+
+      <div id="time-vote-section">
+        <h3>시간 투표</h3>
+        <p id="confirmed-time-banner" class="confirmed-banner" hidden></p>
+
+        <form id="add-slot-form" class="slot-form" hidden>
+          <div class="slot-inputs">
+            <label>날짜
+              <input id="slot-date" type="date" required>
+            </label>
+            <label>시간
+              <input id="slot-time" type="time" required>
+            </label>
+          </div>
+          <button type="submit">후보 시간 추가</button>
+        </form>
+
+        <p id="vote-hint" class="muted" hidden></p>
+        <p id="vote-error" class="error" role="alert"></p>
+        <ul id="time-slots-list" class="slot-list"></ul>
+      </div>
     </section>
   </main>
   <script type="module" src="js/meeting.js"></script>

@@ -30,3 +30,17 @@ export function getMeeting(code) {
 export function joinMeeting(code, nickname) {
   return request("POST", "/api/meetings/" + encodeURIComponent(code) + "/participants", { nickname });
 }
+
+export function addTimeSlot(code, participantId, slotLabel) {
+  return request("POST", "/api/meetings/" + encodeURIComponent(code) + "/time-slots", {
+    participant_id: participantId,
+    slot_label: slotLabel,
+  });
+}
+
+export function saveTimeVotes(code, participantId, votes) {
+  return request("PUT", "/api/meetings/" + encodeURIComponent(code) + "/votes", {
+    participant_id: participantId,
+    votes,
+  });
+}

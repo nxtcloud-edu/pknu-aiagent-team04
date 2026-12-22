@@ -1,5 +1,6 @@
 // 모임 만들기와 닉네임 참여 화면. 주소가 #/meet/<코드>이면 참여 화면, 아니면 만들기 화면입니다.
 import { createMeeting, getMeeting, joinMeeting } from "./api.js";
+import { initTimeVote, renderTimeVote } from "./vote.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -79,14 +80,17 @@ function renderMine(code) {
   $("join-form").hidden = mine !== null;
   $("me").hidden = mine === null;
   if (mine) $("me-name").textContent = mine.nickname;
+  return mine;
 }
 
 async function openMeeting(code) {
   currentCode = code;
   setError("join-error", "");
   try {
-    renderMeeting(await getMeeting(code));
-    renderMine(code);
+    const meeting = await getMeeting(code);
+    renderMeeting(meeting);
+    const mine = renderMine(code);
+    renderTimeVote(meeting, mine);
     show("view-join");
   } catch (err) {
     show("view-create");
@@ -118,5 +122,6 @@ function route() {
   else show("view-create");
 }
 
+initTimeVote(openMeeting);
 window.addEventListener("hashchange", route);
 route();
