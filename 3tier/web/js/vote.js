@@ -278,14 +278,12 @@ export function renderTimeVote(meeting, mine) {
 
   renderPlaces(meeting, mine, isConfirmed);
 
-  // 확정 전이면 등록된 시간·장소 후보 중에서 고르도록 드롭다운을 채웁니다.
+  // 확정 전이면 정렬된 1위 후보가 기본 선택되도록 드롭다운을 채웁니다.
   $("confirm-section").hidden = isConfirmed;
   if (!isConfirmed) {
     const places = meeting.places || [];
     const timeSelect = $("confirm-time");
     const placeSelect = $("confirm-place");
-    const prevTime = timeSelect.value;
-    const prevPlace = placeSelect.value;
 
     timeSelect.replaceChildren();
     for (const slot of slots) {
@@ -294,8 +292,8 @@ export function renderTimeVote(meeting, mine) {
       opt.textContent = `${slot.slot_label} (불가 ${slot.unavailable_count}명 · 가능 ${slot.available_count}명)`;
       timeSelect.append(opt);
     }
-    if (prevTime && slots.some((s) => s.slot_label === prevTime)) {
-      timeSelect.value = prevTime;
+    if (slots.length > 0) {
+      timeSelect.value = slots[0].slot_label;
     }
 
     placeSelect.replaceChildren();
@@ -305,8 +303,8 @@ export function renderTimeVote(meeting, mine) {
       opt.textContent = `${place.place_name} (${place.vote_count}표)`;
       placeSelect.append(opt);
     }
-    if (prevPlace && places.some((p) => p.place_name === prevPlace)) {
-      placeSelect.value = prevPlace;
+    if (places.length > 0) {
+      placeSelect.value = places[0].place_name;
     }
 
     const ready = slots.length > 0 && places.length > 0;
