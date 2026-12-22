@@ -1,12 +1,12 @@
-# 언제봐 (when-meet)
+# nice_meet
 
 약속 전에는 여러 명이 웹에서 시간과 장소를 정하고, 약속 후에는 총무가 AI 에이전트에게 말로 부탁해 정산과 공지를 끝내는 모임 플랫폼입니다.
 
-부경대학교 AI 에이전트 심화교육 4팀 **Nice_meet**의 저장소입니다.
+부경대학교 AI 에이전트 심화교육 4팀의 저장소입니다.
 
-언제봐는 프로젝트 전체의 이름이고, 그 안에 서비스가 두 개 있습니다. 3티어 서비스 "언제봐 웹"은 `3tier/`에, ACP 서비스 "총무 비서"는 `acp/`에 있습니다.
+서비스는 두 개입니다. 중심은 3티어 서비스 "nice_meet 웹"(`3tier/`)이고, ACP 서비스 "총무 비서"(`acp/`)가 정산을 맡아 이어집니다.
 
-| | 언제봐 웹 | 총무 비서 |
+| | nice_meet 웹 | 총무 비서 |
 | --- | --- | --- |
 | 구조 | 3티어, 클라우드(AWS) | ACP, 총무의 PC |
 | 쓰는 사람 | 모임 사람 모두 | 총무 한 명 |
@@ -18,34 +18,35 @@
 
 ## 기능
 
-**언제봐 웹**
+**nice_meet 웹**
 
 - [ ] 모임 만들기, 초대 링크, 총무 PIN
 - [ ] 시간 투표와 장소 투표
-- [ ] 확정하고 결과 JSON 내보내기
+- [ ] 확정하고 결과 내보내기(API)
 - [ ] 내 정산 보기
 - [ ] 총무의 입금 체크
 
 **총무 비서**
 
-- [ ] 결과 JSON 불러오기
+- [ ] "모임 불러오기" 버튼으로 확정한 모임 가져오기
 - [ ] 말로 지출과 예외 인원 넣기
 - [ ] Python으로 정산하고 검증하기
 - [ ] 공지문 `notice.html` 만들기
-- [ ] 언제봐 웹으로 정산 결과 보내기
+- [ ] "nice_meet 웹으로 보내기" 버튼으로 정산 결과 자동 전송하기
+- [ ] 채팅으로 입금 상태 바꾸기
 
 ## 두 서비스가 이어지는 방법
 
-1. 언제봐 웹에서 시간과 장소를 확정하고 결과 JSON을 내보냅니다.
-2. 총무 비서에 JSON을 넣고 지출을 말합니다.
+1. nice_meet 웹에서 시간과 장소를 확정합니다.
+2. 총무 비서에서 "모임 불러오기"를 누르고 지출을 말합니다.
 3. Kiro가 말을 해석하고, 금액은 Python 코드가 계산합니다.
-4. 총무가 확인하면 정산 결과를 언제봐 웹 API로 보냅니다.
+4. 총무가 확인하고 "nice_meet 웹으로 보내기"를 누르면 정산 결과가 웹으로 전송됩니다.
 
 주고받는 형식은 [contract/API.md](contract/API.md)에 있습니다.
 
 ## 처음 보는 사람이 읽을 순서
 
-1. [계획/기획안.md](계획/기획안.md)와 [계획/계획서.md](계획/계획서.md)에서 무엇을 왜 만드는지 봅니다.
+1. [계획/계획서.md](계획/계획서.md)에서 무엇을 왜 만드는지 봅니다.
 2. [contract/API.md](contract/API.md)에서 두 서비스가 주고받는 형식을 봅니다.
 3. 맡은 폴더로 갑니다. 총무 비서는 [acp/README.md](acp/README.md)부터 읽습니다.
 
@@ -57,69 +58,63 @@
 | 작업 일지 | [기록/일지/](기록/일지/) |
 | 변경 기록 | [기록/변경.md](기록/변경.md) |
 | 발표 자료와 캡처 | [발표/](발표/) |
-| 서비스 1. 언제봐 웹 (3티어) | [3tier/](3tier/) |
+| 서비스 1. nice_meet 웹 (3티어) | [3tier/](3tier/) |
 | 서비스 2. 총무 비서 (ACP) | [acp/](acp/) |
 | 설명 페이지 2개 | [pages/3tier/](pages/3tier/), [pages/acp/](pages/acp/) |
 
 ## 폴더 구조
 
-수업에서 남길 문서는 맨 위에 두고, 코드는 서비스별로 나눴습니다. A는 `3tier/`, B는 `acp/`에서 일합니다. 총무 비서는 수업 예제 [acp-starter](https://github.com/nxtcloud-edu/acp-starter)에서 시작했습니다.
+수업에서 남길 문서는 맨 위에 두고, 코드는 서비스별로 나눴습니다. 이시연은 `3tier/`, 박유진은 `acp/`에서 일합니다. 총무 비서는 수업 예제 [acp-starter](https://github.com/nxtcloud-edu/acp-starter)에서 시작했습니다.
 
 ```text
-when-meet 프로젝트 (저장소 pknu-aiagent-team04)
+nice_meet (저장소 pknu-aiagent-team04)
 │
 │  [수업에서 남길 문서 (함께)]
 ├─ 계획/
-│  ├─ 기획안.md                           무엇을 왜 만드는지
-│  ├─ 계획서.md                           만드는 순서와 일정
-│  ├─ 총무비서.md                         총무 비서 요약
-│  └─ 깃허브_세팅.md                      저장소 받는 방법
+│  └─ 계획서.md                           무엇을 왜, 어떻게 만드는지
 ├─ 기록/
 │  ├─ 변경.md                             고친 것과 바뀐 계획
-│  └─ 일지/                               날짜-아이디.md로 쓰는 일지. _틀.md를 복사
+│  └─ 일지/                               날짜-이름.md로 쓰는 일지. _틀.md를 복사
 ├─ 발표/
 │  ├─ README.md                           발표 폴더 쓰는 방법
-│  ├─ 발표_순서.md                        발표에서 이야기할 순서
-│  ├─ 자료/                               발표 자료 (만들 예정)
-│  └─ 캡처/                               시연 화면 캡처 (만들 예정)
+│  └─ 발표구성.md                         발표에서 이야기할 내용과 시연 순서
 ├─ 안내/                                  강사님이 주신 안내
-│  ├─ README.md                           우리 저장소에서 다른 점
-│  ├─ 시작하기.html                       수업 따라 하기
 │  ├─ 최종과제.md                         남길 것과 발표에서 이야기할 것
 │  └─ 코딩_에이전트와_일하기.md           코딩 에이전트에게 맡기는 방법
 │
-│  [서비스 1. 언제봐 웹 (3티어, 담당 A)]
+│  [서비스 1. nice_meet 웹 (3티어, 담당 이시연)]
 ├─ 3tier/
 │  ├─ web/                                화면
-│  │  ├─ index.html                       첫 화면 (만들 예정)
-│  │  ├─ style.css                        화면 모양 (만들 예정)
+│  │  ├─ index.html                       첫 화면
+│  │  ├─ style.css                        화면 모양
 │  │  └─ js/
-│  │     ├─ api.js                        서버 API 부르기 (만들 예정)
-│  │     ├─ meeting.js                    모임 만들기와 참여 (만들 예정)
-│  │     ├─ vote.js                       시간·장소 투표 (만들 예정)
+│  │     ├─ api.js                        서버 API 부르기
+│  │     ├─ meeting.js                    모임 만들기와 참여
+│  │     ├─ vote.js                       시간·장소 투표
 │  │     ├─ settlement.js                 내 정산 보기 (만들 예정)
 │  │     └─ admin.js                      총무 관리 화면 (만들 예정)
 │  ├─ server/                             서버
-│  │  ├─ app.py                           서버 시작 (만들 예정)
-│  │  ├─ db.py                            DB 연결 (만들 예정)
-│  │  ├─ requirements.txt                 필요한 패키지 (만들 예정)
+│  │  ├─ app.py                           서버 시작
+│  │  ├─ db.py                            DB 연결
+│  │  ├─ requirements.txt                 필요한 패키지
 │  │  ├─ .env.example                     설정값 예시
 │  │  ├─ routes/
 │  │  │  ├─ __init__.py                   폴더 표시 파일
-│  │  │  ├─ meetings.py                   모임, 참여, 확정 (만들 예정)
-│  │  │  ├─ votes.py                      시간·장소 투표 (만들 예정)
+│  │  │  ├─ meetings.py                   모임 만들기, 보기, 참여
+│  │  │  ├─ votes.py                      시간·장소 투표
 │  │  │  └─ settlements.py                정산, 입금 체크 (만들 예정)
-│  │  └─ tests/                           서버 테스트 (만들 예정)
+│  │  └─ tests/
+│  │     └─ test_votes.py                 투표 테스트
 │  └─ db/                                 DB
-│     └─ schema.sql                       DB 테이블 (만들 예정)
+│     └─ schema.sql                       DB 테이블
 │
-│  [서비스 2. 총무 비서 (ACP, 담당 B). 예제 acp-starter에서 시작]
+│  [서비스 2. 총무 비서 (ACP, 담당 박유진). 예제 acp-starter에서 시작]
 ├─ acp/
 │  ├─ features/                           우리가 더하는 기능
 │  │  ├─ __init__.py                      폴더 표시 파일
 │  │  ├─ settlement.py                    정산 계산 (만들 예정)
 │  │  ├─ notice.py                        공지문 만들기 (만들 예정)
-│  │  └─ web_link.py                      언제봐 웹에서 받고 보내기 (만들 예정)
+│  │  └─ web_link.py                      모임 불러오기와 정산 보내기 (만들 예정)
 │  ├─ dashboard.py                        앱 서버. 이 파일로 실행합니다
 │  ├─ app/
 │  │  └─ static/                          앱 화면 (index.html, style.css, app.js)
@@ -143,16 +138,16 @@ when-meet 프로젝트 (저장소 pknu-aiagent-team04)
 │
 │  [설명 페이지]
 ├─ pages/
-│  ├─ 3tier/                              언제봐 웹 소개, 담당 A (만들 예정)
-│  └─ acp/                                총무 비서 소개, 담당 B (만들 예정)
+│  ├─ 3tier/                              nice_meet 웹 소개, 담당 이시연 (만들 예정)
+│  └─ acp/                                총무 비서 소개, 담당 박유진 (만들 예정)
 │
 │  [함께 쓰는 약속과 설정]
 ├─ contract/
 │  ├─ API.md                              주고받는 API와 값의 규칙
-│  ├─ meeting-export.json                 언제봐 웹이 내보내는 예시
+│  ├─ meeting-export.json                 nice_meet 웹이 내보내는 예시
 │  └─ settlement.json                     총무 비서가 돌려주는 예시
 ├─ .github/
-│  ├─ ISSUE_TEMPLATE/                     이슈 양식 3개
+│  ├─ ISSUE_TEMPLATE/                     이슈 양식 2개
 │  └─ pull_request_template.md            PR 양식
 ├─ README.md                              프로젝트 소개
 ├─ CONTRIBUTING.md                        브랜치, 커밋, PR 규칙
@@ -167,6 +162,25 @@ when-meet 프로젝트 (저장소 pknu-aiagent-team04)
 
 ## 실행
 
+**nice_meet 웹** (Python 3.10 이상)
+
+터미널 두 개를 엽니다. 첫 번째 터미널에서 서버를 켭니다.
+
+```sh
+cd 3tier/server
+pip install -r requirements.txt
+python app.py
+```
+
+두 번째 터미널에서 화면을 켭니다.
+
+```sh
+cd 3tier/web
+python -m http.server 5500
+```
+
+브라우저에서 `http://127.0.0.1:5500`을 엽니다. 바꿀 수 있는 설정값은 [3tier/server/.env.example](3tier/server/.env.example)에 있습니다.
+
 **총무 비서** (Python 3.10 이상, 로그인된 Kiro CLI 필요)
 
 ```sh
@@ -178,16 +192,12 @@ python dashboard.py
 
 정산 기능은 아직 만들기 전입니다. 지금은 엔진과 대화하고, 엔진이 도구를 쓰려 할 때 허락을 묻는 데까지 됩니다.
 
-**언제봐 웹**
-
-서버 코드를 만든 뒤 실행 방법을 여기에 적습니다. 필요한 설정값은 [3tier/server/.env.example](3tier/server/.env.example)에 있습니다.
-
 ## 팀
 
 | 이름 | 맡은 일 |
 | --- | --- |
-| (이름) | A: 언제봐 웹, 설명 페이지 1 |
-| (이름) | B: 총무 비서, 설명 페이지 2 |
+| 이시연 | nice_meet 웹, 설명 페이지 1 |
+| 박유진 | 총무 비서, 설명 페이지 2 |
 
 함께 일하는 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md)에 있습니다.
 
