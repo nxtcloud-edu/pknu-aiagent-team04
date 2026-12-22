@@ -14,10 +14,12 @@
 | 브랜치 | 쓰는 사람 | 용도 |
 | --- | --- | --- |
 | `main` | 함께 | 언제나 실행되는 상태. 직접 푸시하지 않습니다 |
-| `feat/web` | A | `web/`, `server/`, `pages/when/` |
-| `feat/acp` | B | `acp/`, `pages/helper/` |
+| `feat/web` | A | `3tier/`, `pages/3tier/` |
+| `feat/acp` | B | `acp/`, `pages/acp/` |
 
 `contract/`는 두 사람이 합의한 뒤에만 고칩니다.
+
+`계획/`, `기록/`, `발표/`는 함께 씁니다. 일지는 `기록/일지/<날짜>-<이름>.md`처럼 사람마다 파일을 따로 만들어 충돌을 피합니다. 공개 저장소이므로 이름 자리에는 GitHub 아이디나 별명을 씁니다.
 
 ## 이슈 규칙
 
@@ -62,7 +64,7 @@
 
 ## 작업 순서
 
-아래 예시는 A 기준입니다. B는 `feat/acp`와 자기 폴더를 씁니다.
+아래 예시는 A 기준입니다. B는 `feat/acp`를 쓰고, `git add acp pages/acp 기록`으로 올립니다.
 
 시작할 때 `main`의 새 내용을 받습니다.
 
@@ -77,12 +79,23 @@ git merge origin/main
 
 ```sh
 git status
-git add web server pages/when
+git add 3tier pages/3tier 기록
 git commit -m "feat: 시간 투표 화면 추가"
 git push
 ```
 
 충돌이 나면 혼자 지우지 말고, 그 파일의 담당자와 함께 고친 뒤 다시 실행해 봅니다.
+
+## 테스트
+
+서비스마다 따로 실행합니다. 총무 비서는 저장소 맨 위에서 이렇게 합니다. 실제 엔진을 부르지 않아 사용량이 들지 않습니다.
+
+```sh
+cd acp
+python -m unittest discover tests
+```
+
+언제봐 웹 서버 테스트는 아직 없습니다. `3tier/server/tests/`에 만들고 실행 방법을 여기에 적습니다.
 
 ## AI 도구
 
@@ -92,7 +105,9 @@ git push
 ## 올리면 안 되는 것
 
 - `.env`, DB 비밀번호, AWS 키, `.pem` 파일, 토큰
-- `acp/.homes/` (로그인 정보)
+- `.homes/` (로그인 정보)
 - 실제 이름, 계좌번호, 단체 채팅방 대화
+
+실제 비밀번호가 든 `3tier/server/.env`는 언제봐 웹 담당의 PC와 서버에만 둡니다. 총무 비서의 엔진은 허락 없이 파일을 읽을 수 있게 설정되어 있어, 같은 PC에 두면 읽을 수 있기 때문입니다.
 
 비밀번호나 키를 올렸다면 파일을 지우는 것으로 끝나지 않습니다. 기록에 남으므로 **그 비밀번호나 키를 바로 새로 바꿉니다**.
