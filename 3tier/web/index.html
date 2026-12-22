@@ -3,11 +3,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>언제봐</title>
+  <title>nice_meet</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>언제봐</h1>
-  <p>준비 중입니다.</p>
+  <main>
+    <h1><a href="#/">nice_meet</a></h1>
+
+    <section id="view-create" hidden>
+      <h2>모임 만들기</h2>
+      <form id="create-form">
+        <label>모임 이름
+          <input id="title" maxlength="100" required placeholder="예: 종강 모임">
+        </label>
+        <label>내 닉네임 (총무)
+          <input id="organizer" maxlength="30" required placeholder="예: 총무">
+        </label>
+        <button type="submit">모임 만들기</button>
+        <p id="create-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="view-created" hidden>
+      <h2>모임을 만들었습니다</h2>
+      <p>모임 코드: <strong id="created-code"></strong></p>
+      <p>PIN: <strong id="created-pin" class="pin"></strong></p>
+      <p class="warn">PIN은 지금만 보입니다. 확정할 때 필요하니 꼭 적어 두세요.</p>
+      <label>초대 링크
+        <input id="created-link" readonly>
+      </label>
+      <button id="copy-link" type="button">링크 복사</button>
+      <span id="copy-msg"></span>
+      <button id="go-meeting" type="button">모임 화면으로</button>
+    </section>
+
+    <section id="view-join" hidden>
+      <h2 id="join-title"></h2>
+      <p>총무: <span id="join-organizer"></span></p>
+      <h3>참여자</h3>
+      <ul id="participants"></ul>
+
+      <form id="join-form">
+        <label>내 닉네임
+          <input id="nickname" maxlength="30" required>
+        </label>
+        <button type="submit">참여하기</button>
+      </form>
+      <p id="me" hidden>참여 중: <strong id="me-name"></strong></p>
+      <p id="join-error" class="error" role="alert"></p>
+    </section>
+  </main>
+  <script type="module" src="js/meeting.js"></script>
 </body>
 </html>

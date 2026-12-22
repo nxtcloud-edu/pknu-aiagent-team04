@@ -1,1 +1,54 @@
-/* 언제봐 웹 화면의 모양. 아직 뼈대입니다. */
+/* nice_meet 웹 화면의 모양. 밝은 달력 느낌, 입금 완료는 초록(나중에 사용). */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  background: #fffaf0;
+  color: #222;
+}
+
+main {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+h1 a { color: #e8590c; text-decoration: none; }
+
+label { display: block; margin: 12px 0; font-weight: bold; }
+
+input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px;
+  font-size: 16px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+button {
+  margin: 8px 8px 8px 0;
+  padding: 10px 16px;
+  font-size: 16px;
+  color: #fff;
+  background: #e8590c;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.pin { font-size: 28px; letter-spacing: 6px; }
+.warn { color: #b45309; }
+.error { color: #c92a2a; min-height: 1.2em; }
+
+.badge {
+  padding: 2px 8px;
+  font-size: 12px;
+  color: #fff;
+  background: #1c7ed6;
+  border-radius: 10px;
+}
+
+li { margin: 6px 0; }
