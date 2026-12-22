@@ -73,10 +73,31 @@ function setStatus(data) {
   $("status").dataset.state = S.state;
   $("send").disabled = busy();
   $("new-chat").disabled = busy();
+  $("connect-hint").hidden = S.state !== "idle" && S.state !== "error";   // 연결되면 안내를 감춘다
   if (changed) renderEngines();
 }
 
-// ---- 엔진 카드: 로그인 상태, 로그인, 연결 ----
+// ---- 설정 창 ----
+
+function openSettings() {
+  $("settings-error").textContent = "";
+  $("settings").showModal();
+}
+$("open-settings").onclick = openSettings;
+$("connect-hint-button").onclick = openSettings;
+$("close-settings").onclick = () => $("settings").close();
+$("settings").addEventListener("click", (event) => {   // 창 바깥의 어두운 곳을 누르면 닫는다
+  if (event.target === $("settings")) $("settings").close();
+});
+
+// 설정 창이 대화를 가리므로, 엔진 버튼의 오류는 설정 창 안에 보인다.
+const showEngineError = (e) => { $("settings-error").textContent = e.message; };
+function engineApi(method, path, body) {
+  $("settings-error").textContent = "";
+  return api(method, path, body);
+}
+
+// ---- 엔진 카드(설정 창 안): 로그인 상태, 로그인, 연결 ----
 
 async function loadEngines() {
   S.engines = (await api("GET", "/api/engines")).engines;
@@ -106,15 +127,15 @@ function renderEngines() {
     const actions = el("div", "actions");
     const connected = e.name === S.engine && (S.state === "ready" || S.state === "busy");
     const connect = button(connected ? "연결됨" : "연결",
-                           () => api("POST", "/api/connect", { engine: e.name }).catch(showError));
+                           () => engineApi("POST", "/api/connect", { engine: e.name }).catch(showEngineError));
     connect.disabled = connected || busy() || !e.installed || e.loggedIn === false;
     actions.append(connect);
     if (e.installed && e.loginMode !== "terminal" && e.loggedIn !== true) {
-      actions.append(button("로그인", () => api("POST", `/api/login/${e.name}`).catch(showError), "ghost"));
+      actions.append(button("로그인", () => engineApi("POST", `/api/login/${e.name}`).catch(showEngineError), "ghost"));
     } else if (e.installed && e.loginMode === "terminal" && e.loggedIn !== true) {
       actions.append(el("code", "", e.loginCommand));
     } else if (e.installed && e.canLogout && e.loggedIn === true) {
-      actions.append(button("로그아웃", () => api("POST", `/api/logout/${e.name}`).catch(showError), "link"));
+      actions.append(button("로그아웃", () => engineApi("POST", `/api/logout/${e.name}`).catch(showEngineError), "link"));
     }
     card.append(actions);
     if (S.login[e.name]) card.append(loginBox(e.name, S.login[e.name]));
@@ -125,7 +146,7 @@ function renderEngines() {
 // 로그인 상자: 주소(와 기기 코드)를 보여 주고, 코드 방식이면 받은 코드를 붙여 넣는다.
 function loginBox(engine, event) {
   const box = el("div", "login-box");
-  const cancel = () => button("취소", () => api("DELETE", `/api/login/${engine}`).catch(showError), "ghost");
+  const cancel = () => button("취소", () => engineApi("DELETE", `/api/login/${engine}`).catch(showEngineError), "ghost");
   box.append(el("b", "", `${engine} 로그인`));
   switch (event.state) {
     case "started":
@@ -147,7 +168,7 @@ function loginBox(engine, event) {
         const input = el("input");
         input.placeholder = "코드 붙여 넣기";
         const row = el("div", "row");
-        row.append(input, button("보내기", () => api("POST", `/api/login/${engine}/code`, { code: input.value }).catch(showError)));
+        row.append(input, button("보내기", () => engineApi("POST", `/api/login/${engine}/code`, { code: input.value }).catch(showEngineError)));
         box.append(row);
       }
       box.append(cancel());
@@ -181,7 +202,7 @@ function renderLog() {
   for (const id of Object.keys(cards)) delete cards[id];
   for (const m of S.conversation.messages) renderMessage(m);
   if (!$("log").children.length) {
-    $("log").append(el("p", "placeholder", "왼쪽에서 엔진을 연결하고 맡길 일을 아래에 적어 보세요."));
+    $("log").append(el("p", "placeholder", "맡길 일을 아래에 적어 보세요."));
   }
 }
 
@@ -262,7 +283,10 @@ function handle(event) {
     case "record_error": add("note error", event.message); break;
     case "done": add("note", `${event.stopLabel} · ${event.usage}`); answer = null; break;
     case "status":
-      if (event.state === "error" && event.message) add("note error", `오류: ${event.message}`);
+      if (event.state === "error" && event.message) {
+        add("note error", `오류: ${event.message}`);
+        $("settings-error").textContent = event.message;
+      }
       setStatus(event);
       break;
     case "conversation": loadConversation(true).catch(showError); break;
