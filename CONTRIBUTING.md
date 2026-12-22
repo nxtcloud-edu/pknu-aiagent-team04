@@ -19,6 +19,8 @@
 
 `contract/`는 두 사람이 합의한 뒤에만 고칩니다.
 
+`계획/`, `기록/`, `발표/`는 함께 씁니다. 일지는 `기록/일지/<날짜>-<이름>.md`처럼 사람마다 파일을 따로 만들어 충돌을 피합니다. 공개 저장소이므로 이름 자리에는 GitHub 아이디나 별명을 씁니다.
+
 ## 이슈 규칙
 
 - 이슈 하나는 **반나절 안에 끝낼 크기**로 만듭니다.
@@ -77,7 +79,7 @@ git merge origin/main
 
 ```sh
 git status
-git add web server pages/when
+git add web server pages/when 기록
 git commit -m "feat: 시간 투표 화면 추가"
 git push
 ```
