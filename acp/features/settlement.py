@@ -99,6 +99,33 @@ def _load(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _load_workspace(path):
+    try:
+        return _load(path)
+    except (OSError, ValueError):
+        raise SettlementError(f"{path.name}을 읽지 못했습니다. 파일의 모양이 올바르지 않습니다.")
+
+
+def table(workspace):
+    """화면의 정산표. 작업 폴더의 파일을 읽을 때마다 새로 계산한다.
+
+    state: "no_meeting"(모임 없음), "no_expenses"(지출 없음), "error"(계산하지 못함), "ready"(계산함)
+    """
+    meeting_file, expenses_file = workspace / "meeting.json", workspace / "expenses.json"
+    if not meeting_file.is_file():
+        return {"state": "no_meeting"}
+    try:
+        meeting = _load_workspace(meeting_file)
+        names = _check_meeting(meeting)
+        expenses = _load_workspace(expenses_file) if expenses_file.is_file() else []
+        if expenses == []:
+            return {"state": "no_expenses", "title": meeting.get("title"), "participants": names}
+        result = settle(meeting, expenses)
+        return {"state": "ready", "settlement": result, "totals": totals(result)}
+    except SettlementError as error:
+        return {"state": "error", "message": str(error)}
+
+
 def main(workspace=WORKSPACE):
     """계산 결과를 출력하고 종료 코드를 돌려준다. 0은 계산함, 1은 계산하지 못함."""
     meeting_file, expenses_file = workspace / "meeting.json", workspace / "expenses.json"
