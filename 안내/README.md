@@ -10,8 +10,8 @@
 
 | 안내에 적힌 것 | 우리 저장소 |
 | --- | --- |
-| acp-starter를 새로 받기 | 이미 `acp-helper/`에 있으니 건너뜁니다 |
-| 받은 폴더에서 `python dashboard.py`, `kiro-cli` 실행 | `cd acp-helper`를 먼저 합니다 |
-| `custom/`, `app/`, `dashboard.py`, `만들_곳.md` | `acp-helper/` 안에 있습니다 |
+| acp-starter를 새로 받기 | 이미 `acp/`에 있으니 건너뜁니다 |
+| 받은 폴더에서 `python dashboard.py`, `kiro-cli` 실행 | `cd acp`를 먼저 합니다 |
+| `custom/`, `app/`, `dashboard.py`, `만들_곳.md` | `acp/` 안에 있습니다 |
 | `계획/`, `기록/`, `발표/` | 저장소 맨 위에 있습니다 |
 | 바로 커밋하고 푸시 | 브랜치와 PR은 [CONTRIBUTING.md](../CONTRIBUTING.md)를 따릅니다 |

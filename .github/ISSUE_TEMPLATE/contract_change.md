@@ -17,7 +17,7 @@ assignees: ''
 
 - [ ] `contract/API.md`
 - [ ] `contract/`의 예시 JSON
-- [ ] 언제봐
+- [ ] 언제봐 웹
 - [ ] 총무 비서
 
 ## 합의
