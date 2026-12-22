@@ -1,6 +1,6 @@
 // 모임 만들기와 닉네임 참여 화면. 주소가 #/meet/<코드>이면 참여 화면, 아니면 만들기 화면입니다.
 import { createMeeting, getMeeting, joinMeeting } from "./api.js";
-import { initTimeVote, renderTimeVote } from "./vote.js";
+import { initTimeVote, renderTimeVote, resetVoteState } from "./vote.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -119,8 +119,12 @@ $("join-form").addEventListener("submit", async (e) => {
 // ---- 주소 보고 화면 고르기 ----
 function route() {
   const match = location.hash.match(/^#\/meet\/([A-Za-z0-9]+)$/);
-  if (match) openMeeting(match[1]);
-  else show("view-create");
+  if (match) {
+    openMeeting(match[1]);
+  } else {
+    resetVoteState();
+    show("view-create");
+  }
 }
 
 initTimeVote(openMeeting);

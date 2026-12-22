@@ -13,6 +13,7 @@ const $ = (id) => document.getElementById(id);
 let currentMeeting = null;
 let currentMine = null;
 let refreshCallback = null;
+let lastMeetingCode = null;
 
 function setVoteError(message) {
   $("vote-error").textContent = message || "";
@@ -269,7 +270,29 @@ function renderPlaces(meeting, mine, isConfirmed) {
   }
 }
 
+export function resetVoteState() {
+  currentMeeting = null;
+  currentMine = null;
+  lastMeetingCode = null;
+  $("export-preview").value = "";
+  $("export-preview").hidden = true;
+  $("export-pin").value = "";
+  $("confirm-pin").value = "";
+  $("slot-date").value = "";
+  $("slot-time").value = "";
+  $("place-name").value = "";
+  $("confirm-details").open = false;
+  setVoteError("");
+  setPlaceError("");
+  setConfirmError("");
+  setExportMessage("", "");
+}
+
 export function renderTimeVote(meeting, mine) {
+  if (meeting.meeting_code !== lastMeetingCode) {
+    resetVoteState();
+    lastMeetingCode = meeting.meeting_code;
+  }
   currentMeeting = meeting;
   currentMine = mine;
   setVoteError("");
