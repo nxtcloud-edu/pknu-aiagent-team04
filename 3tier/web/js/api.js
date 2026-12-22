@@ -77,3 +77,8 @@ export function exportMeeting(code, pin) {
     { "X-Meeting-Pin": pin }
   );
 }
+
+export function getSettlement(code, name) {
+  const query = name ? "?name=" + encodeURIComponent(name) : "";
+  return request("GET", "/api/meetings/" + encodeURIComponent(code) + "/settlement" + query);
+}

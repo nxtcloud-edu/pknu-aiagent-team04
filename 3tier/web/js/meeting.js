@@ -1,5 +1,6 @@
 // 모임 만들기와 닉네임 참여 화면. 주소가 #/meet/<코드>이면 참여 화면, 아니면 만들기 화면입니다.
 import { createMeeting, getMeeting, joinMeeting } from "./api.js";
+import { initSettlement, loadSettlement, resetSettlementState } from "./settlement.js";
 import { initTimeVote, renderTimeVote, resetVoteState } from "./vote.js";
 
 const $ = (id) => document.getElementById(id);
@@ -92,6 +93,7 @@ async function openMeeting(code) {
     renderMeeting(meeting);
     const mine = renderMine(code);
     renderTimeVote(meeting, mine);
+    await loadSettlement(meeting, mine);
     show("view-join");
   } catch (err) {
     show("view-create");
@@ -123,10 +125,12 @@ function route() {
     openMeeting(match[1]);
   } else {
     resetVoteState();
+    resetSettlementState();
     show("view-create");
   }
 }
 
 initTimeVote(openMeeting);
+initSettlement();
 window.addEventListener("hashchange", route);
 route();

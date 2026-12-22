@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS meetings (
     title             VARCHAR(100) NOT NULL,
     pin_hash          VARCHAR(255) NOT NULL,
     organizer         VARCHAR(30) NOT NULL,
+    bank_account      VARCHAR(100),
     confirmed_time    VARCHAR(30),
     confirmed_place   VARCHAR(100),
     pin_fail_count    INTEGER NOT NULL DEFAULT 0,
@@ -58,4 +59,31 @@ CREATE TABLE IF NOT EXISTS place_votes (
     UNIQUE (place_id, participant_id),
     FOREIGN KEY (place_id) REFERENCES places (id) ON DELETE CASCADE,
     FOREIGN KEY (participant_id) REFERENCES participants (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS settlements (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    meeting_code  VARCHAR(12) NOT NULL UNIQUE,
+    received_at   VARCHAR(19) NOT NULL,
+    FOREIGN KEY (meeting_code) REFERENCES meetings (code)
+);
+
+CREATE TABLE IF NOT EXISTS settlement_items (
+    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+    meeting_code       VARCHAR(12) NOT NULL,
+    item               VARCHAR(100) NOT NULL,
+    total_amount       INTEGER NOT NULL,
+    targets_json       TEXT NOT NULL,
+    per_person_amount  INTEGER NOT NULL,
+    FOREIGN KEY (meeting_code) REFERENCES meetings (code)
+);
+
+CREATE TABLE IF NOT EXISTS settlement_members (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    meeting_code  VARCHAR(12) NOT NULL,
+    name          VARCHAR(30) NOT NULL,
+    total_due     INTEGER NOT NULL,
+    paid          INTEGER NOT NULL DEFAULT 0 CHECK (paid IN (0, 1)),
+    UNIQUE (meeting_code, name),
+    FOREIGN KEY (meeting_code) REFERENCES meetings (code)
 );
