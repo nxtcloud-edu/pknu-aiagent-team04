@@ -3,6 +3,7 @@ import {
   addPlace,
   addTimeSlot,
   confirmMeeting,
+  exportMeeting,
   savePlaceVote,
   saveTimeVotes,
 } from "./api.js";
@@ -23,6 +24,33 @@ function setPlaceError(message) {
 
 function setConfirmError(message) {
   $("confirm-error").textContent = message || "";
+}
+
+function setExportMessage(message, error) {
+  $("export-msg").textContent = message || "";
+  $("export-error").textContent = error || "";
+}
+
+async function fetchExportText() {
+  const pin = $("export-pin").value.trim();
+  if (!pin) {
+    throw new Error("총무 PIN 4자리를 입력해 주세요.");
+  }
+  const data = await exportMeeting(currentMeeting.meeting_code, pin);
+  const text = JSON.stringify(data, null, 2);
+  const preview = $("export-preview");
+  preview.value = text;
+  preview.hidden = false;
+  return text;
+}
+
+function copyTextFallback(text) {
+  const preview = $("export-preview");
+  preview.value = text;
+  preview.hidden = false;
+  preview.focus();
+  preview.select();
+  return document.execCommand("copy");
 }
 
 function makeBadge(slot, totalParticipants) {
@@ -135,6 +163,52 @@ export function initTimeVote(onRefresh) {
       setConfirmError(err.message);
     }
   });
+
+  $("copy-export-btn").addEventListener("click", async () => {
+    if (!currentMeeting) return;
+    setExportMessage("", "");
+    try {
+      const text = await fetchExportText();
+      let copied = false;
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } catch (_) {
+          copied = false;
+        }
+      }
+      if (!copied) {
+        copied = copyTextFallback(text);
+      }
+      setExportMessage(
+        copied ? "결과 JSON을 복사했습니다." : "아래 상자에서 직접 선택해 복사해 주세요.",
+        ""
+      );
+    } catch (err) {
+      setExportMessage("", err.message);
+    }
+  });
+
+  $("download-export-btn").addEventListener("click", async () => {
+    if (!currentMeeting) return;
+    setExportMessage("", "");
+    try {
+      const text = await fetchExportText();
+      const blob = new Blob([text], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `meeting-${currentMeeting.meeting_code}.json`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setExportMessage("JSON 파일을 다운로드했습니다.", "");
+    } catch (err) {
+      setExportMessage("", err.message);
+    }
+  });
 }
 
 function renderPlaces(meeting, mine, isConfirmed) {
@@ -209,6 +283,12 @@ export function renderTimeVote(meeting, mine) {
     banner.textContent =
       `확정 결과 — 시간: ${meeting.confirmed_time || "-"} / 장소: ${meeting.confirmed_place || "-"} ` +
       "(확정 후에는 투표를 바꿀 수 없습니다)";
+  }
+
+  $("export-section").hidden = !isConfirmed;
+  setExportMessage("", "");
+  if (isConfirmed && mine && mine.pin && !$("export-pin").value) {
+    $("export-pin").value = mine.pin;
   }
 
   $("add-slot-form").hidden = !mine || isConfirmed;

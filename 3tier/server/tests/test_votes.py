@@ -269,6 +269,49 @@ class TimeVoteTestCase(unittest.TestCase):
         )
         self.assertEqual(res_correct.status_code, 429)
 
+    def test_export_meeting_json_and_guards(self):
+        # 확정 전에는 내보내기 차단 (409)
+        before = self.client.get(
+            f"/api/meetings/{self.code}/export",
+            headers={"X-Meeting-Pin": self.pin},
+        )
+        self.assertEqual(before.status_code, 409)
+
+        # 확정
+        conf = self.client.post(
+            f"/api/meetings/{self.code}/confirm",
+            headers={"X-Meeting-Pin": self.pin},
+            json={
+                "confirmed_time": "2026-12-26 18:00",
+                "confirmed_place": "대연동 OO삼겹살",
+            },
+        )
+        self.assertEqual(conf.status_code, 200)
+
+        # 틀린 PIN -> 403
+        wrong_pin = "0000" if self.pin != "0000" else "9999"
+        bad = self.client.get(
+            f"/api/meetings/{self.code}/export",
+            headers={"X-Meeting-Pin": wrong_pin},
+        )
+        self.assertEqual(bad.status_code, 403)
+
+        # 맞는 PIN -> 200 및 contract/meeting-export.json 형식 확인
+        ok = self.client.get(
+            f"/api/meetings/{self.code}/export",
+            headers={"X-Meeting-Pin": self.pin},
+        )
+        self.assertEqual(ok.status_code, 200)
+        body = ok.get_json()
+        self.assertEqual(body["meeting_code"], self.code)
+        self.assertEqual(body["title"], "종강 모임")
+        self.assertEqual(body["confirmed_time"], "2026-12-26 18:00")
+        self.assertEqual(body["confirmed_place"], "대연동 OO삼겹살")
+        self.assertEqual(body["organizer"], "총무")
+        self.assertEqual(body["participants"], ["총무", "민수"])
+        self.assertEqual(body["expenses"], [])
+        self.assertEqual(body["member_summary"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

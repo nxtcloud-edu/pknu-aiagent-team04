@@ -429,3 +429,22 @@ def confirm_meeting(code, confirmed_time, confirmed_place):
         }
     finally:
         conn.close()
+
+
+def export_meeting(code):
+    """확정된 모임의 결과 JSON(contract/meeting-export.json 형식)을 돌려줍니다."""
+    meeting = get_meeting(code)
+    if meeting is None:
+        return None
+    if not meeting["confirmed_time"] or not meeting["confirmed_place"]:
+        return False
+    return {
+        "meeting_code": meeting["meeting_code"],
+        "title": meeting["title"],
+        "confirmed_time": meeting["confirmed_time"],
+        "confirmed_place": meeting["confirmed_place"],
+        "organizer": meeting["organizer"],
+        "participants": meeting["participants"],
+        "expenses": [],
+        "member_summary": [],
+    }
