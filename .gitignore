@@ -1,0 +1,22 @@
+# 비밀 정보
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.homes/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node
+node_modules/
+
+# 컴퓨터와 편집기
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

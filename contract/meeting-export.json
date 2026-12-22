@@ -1,0 +1,16 @@
+{
+  "meeting_code": "abc123",
+  "title": "종강 모임",
+  "confirmed_time": "2026-12-26 18:00",
+  "confirmed_place": "대연동 OO삼겹살",
+  "organizer": "총무",
+  "participants": [
+    "민수",
+    "지연",
+    "영희",
+    "지훈",
+    "총무"
+  ],
+  "expenses": [],
+  "member_summary": []
+}

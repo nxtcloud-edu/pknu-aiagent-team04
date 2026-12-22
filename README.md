@@ -1,3 +1,82 @@
-# pknu-aiagent-team04
+# 언제봐
 
-This is the repository for Team 04 of the Pukyong National University Advanced AI Agent Training Program.
+약속 전에는 여러 명이 웹에서 시간과 장소를 정하고, 약속 후에는 총무가 AI 에이전트에게 말로 부탁해 정산과 공지를 끝내는 모임 플랫폼입니다.
+
+부경대학교 AI 에이전트 심화교육 4팀 **Nice_meet**의 저장소입니다.
+
+| | 언제봐 | 총무 비서 |
+| --- | --- | --- |
+| 구조 | 3티어, 클라우드(AWS) | ACP, 총무의 PC |
+| 쓰는 사람 | 모임 사람 모두 | 총무 한 명 |
+| 하는 일 | 시간·장소 투표, 정산 현황, 입금 상태 | 말로 한 지출을 정산표와 공지문으로 정리 |
+| 서비스 주소 | (배포 후 적기) | `http://127.0.0.1:8765` (앱을 켠 PC에서만) |
+| 설명 페이지 | (배포 후 적기) | (배포 후 적기) |
+
+> 지금은 개발 중입니다. 아래 기능은 만들 목표이며, 완성되면 체크합니다.
+
+## 기능
+
+**언제봐**
+
+- [ ] 모임 만들기, 초대 링크, 총무 PIN
+- [ ] 시간 투표와 장소 투표
+- [ ] 확정하고 결과 JSON 내보내기
+- [ ] 내 정산 보기
+- [ ] 총무의 입금 체크
+
+**총무 비서**
+
+- [ ] 결과 JSON 불러오기
+- [ ] 말로 지출과 예외 인원 넣기
+- [ ] Python으로 정산하고 검증하기
+- [ ] 공지문 `notice.html` 만들기
+- [ ] 언제봐로 정산 결과 보내기
+
+## 두 서비스가 이어지는 방법
+
+1. 언제봐에서 시간과 장소를 확정하고 결과 JSON을 내보냅니다.
+2. 총무 비서에 JSON을 넣고 지출을 말합니다.
+3. Kiro가 말을 해석하고, 금액은 Python 코드가 계산합니다.
+4. 총무가 확인하면 정산 결과를 언제봐 API로 보냅니다.
+
+주고받는 형식은 [contract/API.md](contract/API.md)에 있습니다.
+
+## 폴더
+
+| 폴더 | 내용 | 담당 |
+| --- | --- | --- |
+| `web/` | 언제봐 화면 (HTML, CSS, JavaScript) | A |
+| `server/` | 언제봐 서버와 DB 테이블 | A |
+| `acp/` | 총무 비서. [acp-starter](https://github.com/nxtcloud-edu/acp-starter)를 고쳐 만듭니다 | B |
+| `pages/when/` | 언제봐 설명 페이지 | A |
+| `pages/helper/` | 총무 비서 설명 페이지 | B |
+| `contract/` | 두 서비스가 함께 지키는 API와 JSON 예시 | 함께 |
+| `docs/` | 기획안과 제작 계획서 | 함께 |
+
+## 실행
+
+**총무 비서** (Python 3.10 이상, 로그인된 Kiro CLI 필요)
+
+```sh
+cd acp
+python dashboard.py
+```
+
+브라우저에서 `http://127.0.0.1:8765`를 엽니다.
+
+**언제봐**
+
+서버 코드를 만든 뒤 실행 방법을 여기에 적습니다. 필요한 설정값은 [server/.env.example](server/.env.example)에 있습니다.
+
+## 팀
+
+| 이름 | 맡은 일 |
+| --- | --- |
+| (이름) | A: 언제봐, 설명 페이지 1 |
+| (이름) | B: 총무 비서, 설명 페이지 2 |
+
+함께 일하는 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md)에 있습니다.
+
+## 라이선스
+
+[MIT License](LICENSE)

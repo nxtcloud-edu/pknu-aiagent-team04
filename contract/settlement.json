@@ -1,0 +1,75 @@
+{
+  "meeting_code": "abc123",
+  "title": "종강 모임",
+  "confirmed_time": "2026-12-26 18:00",
+  "confirmed_place": "대연동 OO삼겹살",
+  "organizer": "총무",
+  "participants": [
+    "민수",
+    "지연",
+    "영희",
+    "지훈",
+    "총무"
+  ],
+  "expenses": [
+    {
+      "item": "1차 삼겹살",
+      "total_amount": 120000,
+      "targets": [
+        "민수",
+        "지연",
+        "영희",
+        "지훈",
+        "총무"
+      ],
+      "per_person_amount": 24000
+    },
+    {
+      "item": "2차 카페",
+      "total_amount": 25000,
+      "targets": [
+        "지연",
+        "영희",
+        "지훈",
+        "총무"
+      ],
+      "per_person_amount": 6250
+    },
+    {
+      "item": "3차 노래방",
+      "total_amount": 30000,
+      "targets": [
+        "영희",
+        "지훈"
+      ],
+      "per_person_amount": 15000
+    }
+  ],
+  "member_summary": [
+    {
+      "name": "민수",
+      "total_due": 24000,
+      "paid": false
+    },
+    {
+      "name": "지연",
+      "total_due": 30250,
+      "paid": false
+    },
+    {
+      "name": "영희",
+      "total_due": 45250,
+      "paid": false
+    },
+    {
+      "name": "지훈",
+      "total_due": 45250,
+      "paid": false
+    },
+    {
+      "name": "총무",
+      "total_due": 30250,
+      "paid": true
+    }
+  ]
+}
