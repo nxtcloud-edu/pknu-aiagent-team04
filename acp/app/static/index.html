@@ -43,6 +43,7 @@
       <div class="receipt">
         <h2 id="receipt-title">정산표</h2>
         <div id="receipt" aria-live="polite"></div>
+        <button type="button" id="open-notice" class="receipt-button" hidden>공지문 보기</button>
       </div>
     </section>
   </main>
@@ -57,6 +58,23 @@
     <p class="muted small">로그인한 엔진을 골라 연결합니다. 엔진을 바꿔도 대화는 이어집니다.</p>
     <p id="settings-error" class="settings-error" role="alert"></p>
     <div id="engine-list" class="engine-list"></div>
+  </dialog>
+
+  <!-- 공지문 창: 미리보기와 복사용 글(/api/notice) -->
+  <dialog id="notice" class="settings notice" aria-labelledby="notice-title">
+    <div class="settings-head">
+      <h2 id="notice-title">공지문</h2>
+      <button type="button" id="close-notice" class="ghost">닫기</button>
+    </div>
+    <h3>채팅방에 붙여 넣을 글</h3>
+    <textarea id="notice-text" rows="12" readonly aria-label="채팅방에 붙여 넣을 글"></textarea>
+    <div class="actions">
+      <button type="button" id="copy-notice">글 복사</button>
+      <span id="notice-message" class="muted" role="status"></span>
+    </div>
+    <h3>notice.html 미리보기</h3>
+    <p class="muted small">작업 폴더(workspace)에 저장했습니다.</p>
+    <div id="notice-page"></div>
   </dialog>
 
   <script src="/static/app.js"></script>

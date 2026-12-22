@@ -260,6 +260,7 @@ function receiptRow(name, amount, className) {
 function renderSettlement(data) {
   const box = $("receipt");
   box.innerHTML = "";
+  $("open-notice").hidden = data.state !== "ready";
   if (data.state === "no_meeting") {
     box.append(el("p", "receipt-note", "모임 정보가 없습니다. 모임을 불러오면 정산할 수 있습니다."));
     return;
@@ -291,6 +292,43 @@ function renderSettlement(data) {
   total.append(receiptRow("합계", won(data.totals.charged)), receiptRow("총무가 받을 돈", won(data.totals.to_collect), "total"));
   box.append(spent, dues, total);
 }
+
+// ---- 공지문 ----
+
+// 누를 때마다 지금 정산표로 새로 만든다. 그사이 정산표가 바뀌었으면 화면의 정산표도 다시 읽는다.
+async function openNotice() {
+  const data = await api("POST", "/api/notice");
+  await loadSettlement();
+  if (data.state !== "ready") return;
+  $("notice-text").value = data.text;
+  $("notice-message").textContent = "";
+  $("notice").showModal();
+  // 미리보기 칸은 열 때마다 새로 만든다. 닫혔던 칸을 다시 쓰면 빈 화면이 나온다
+  const frame = el("iframe");
+  frame.title = "notice.html 미리보기";
+  frame.setAttribute("sandbox", "");   // 스크립트를 막는다
+  frame.srcdoc = data.html;
+  $("notice-page").replaceChildren(frame);
+}
+
+async function copyNotice() {
+  const box = $("notice-text");
+  let copied = true;
+  try {
+    await navigator.clipboard.writeText(box.value);
+  } catch (e) {   // 브라우저가 막으면 글을 선택해 예전 방식으로 복사한다
+    box.select();
+    copied = document.execCommand("copy");
+  }
+  $("notice-message").textContent = copied ? "복사했습니다. 채팅방에 붙여 넣으세요." : "복사하지 못했습니다. 글을 직접 선택해 복사해 주세요.";
+}
+
+$("open-notice").onclick = () => openNotice().catch(showError);
+$("copy-notice").onclick = copyNotice;
+$("close-notice").onclick = () => $("notice").close();
+$("notice").addEventListener("click", (event) => {
+  if (event.target === $("notice")) $("notice").close();
+});
 
 // ---- 서버의 사건을 화면에 옮긴다 ----
 
