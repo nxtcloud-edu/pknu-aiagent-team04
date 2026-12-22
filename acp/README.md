@@ -2,7 +2,7 @@
 
 총무가 AI 에이전트에게 말로 부탁해 모임 정산과 공지를 끝내는 앱입니다. 총무의 PC에서 실행하고, 엔진은 Claude를 씁니다.
 
-> 지금은 "모임 불러오기"로 nice_meet 웹에서 확정한 모임을 가져오고, 쓴 돈을 채팅으로 말하면 정산표가 나오고, 정산표로 공지문(`workspace/notice.html`과 채팅방에 붙여 넣을 글)을 만드는 데까지 됩니다. 정산 결과를 웹으로 보내는 버튼은 아직 없습니다. 만들 기능은 [계획/계획서.md](../계획/계획서.md)에 있습니다.
+> 지금은 "모임 불러오기"로 nice_meet 웹에서 확정한 모임을 가져오고, 쓴 돈을 채팅으로 말하면 정산표가 나오고, 정산표로 공지문(`workspace/notice.html`과 채팅방에 붙여 넣을 글)을 만들고, 확인한 정산을 "nice_meet 웹으로 보내기"로 웹에 보내는 데까지 됩니다. 만들 기능은 [계획/계획서.md](../계획/계획서.md)에 있습니다.
 
 수업 예제 [acp-starter](https://github.com/nxtcloud-edu/acp-starter)에서 시작했습니다. 아래의 엔진, API, 안전 모드 설명은 예제의 것입니다. 예제는 Claude 말고 Kiro와 Codex도 연결할 수 있어 함께 적혀 있습니다.
 
@@ -11,7 +11,8 @@
 1. 이 폴더(`acp/`)에서 `python dashboard.py`를 실행합니다. 브라우저에서 `http://127.0.0.1:8765`가 열립니다.
 2. 오른쪽 위 "설정"을 열고 claude 카드에서 "로그인"을 누르고 화면에 나온 코드를 넣은 뒤 "연결"을 누릅니다.
 3. 정산표 위의 "모임 불러오기"를 누르고 nice_meet 웹의 모임 코드와 총무 PIN을 넣습니다. 웹 서버가 켜져 있어야 하고, 시간과 장소를 확정한 모임만 가져올 수 있습니다.
-4. 끝낼 때는 터미널에서 Ctrl+C를 누릅니다.
+4. 쓴 돈을 채팅으로 말해 정산표가 나오면, 아래의 "nice_meet 웹으로 보내기"를 누릅니다. 금액을 확인하고 총무 PIN을 넣어 "보내기"를 누르면 참여자가 웹의 "내 정산 보기"에서 볼 수 있습니다. 다시 보내면 새 내용으로 바뀌고, 금액이 달라진 사람은 미입금으로 돌아갑니다. 계좌번호는 보내지 않습니다. 웹의 총무 화면에서 넣습니다.
+5. 끝낼 때는 터미널에서 Ctrl+C를 누릅니다.
 
 웹 서버의 주소는 `http://127.0.0.1:8080`입니다. 다른 곳에 있으면 `acp/.env`에 `NICE_MEET_API=http://주소`를 적고 앱을 다시 켭니다. 웹 서버 없이 정산만 해 보려면 `cp ../contract/meeting-export.json workspace/meeting.json`으로 예시 모임을 넣습니다.
 
@@ -83,7 +84,7 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 
 | 파일 | 하는 일 |
 |---|---|
-| `features/` | 우리가 더하는 기능: 정산 계산(`settlement.py`), 공지문(`notice.py`), 모임 불러오기(`web_link.py`). 웹으로 보내기는 만들 예정 |
+| `features/` | 우리가 더하는 기능: 정산 계산(`settlement.py`), 공지문(`notice.py`), 모임 불러오기와 웹으로 보내기(`web_link.py`) |
 | `custom/brand.json` | 앱 이름, 한 줄 소개, 강조색 |
 | `custom/업무.md` | 엔진에게 먼저 알리는 내 업무와 규칙. 어느 엔진으로 연결해도 같은 글이 갑니다 |
 | `custom/rules.py` | 허락 규칙. `decide(request)`가 `"allow"`, `"deny"`, `"ask"`를 돌려줍니다 |
@@ -150,6 +151,7 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 | `GET /api/state` | 지금 연결 상태와 답을 쓰는 중인 차례의 사건. 화면을 처음 열 때 부릅니다 | `{"state", "engine", "conversation", "live", "last", "epoch"}` |
 | `POST /api/meeting` `{"code", "pin", "replace"}` | nice_meet 웹에서 확정한 모임을 가져와 `workspace/meeting.json`에 저장합니다. 다른 모임으로 바꿀 때는 `replace`가 `true`여야 합니다 | `{"state": "loaded", "meeting", "changed", "archived"}`. 다른 모임이면 먼저 `{"state": "confirm", "title", "current", "expenses"}`가 오고 아무것도 바꾸지 않습니다. 웹 서버의 `400`, `403`, `404`, `409`, `429`는 그대로 전하고, 연결하지 못하면 `502`, 답을 쓰는 중이면 `409` |
 | `GET /api/settlement` | 정산표. 작업 폴더의 파일로 계산합니다 | `{"state"}`. `ready`이면 `settlement`(`../contract/settlement.json`의 꼴)와 `totals`(`charged`, `to_collect`), `no_expenses`이면 `title`과 `participants`, `error`이면 `message`. 모임이 없으면 `no_meeting` |
+| `POST /api/settlement/send` `{"pin", "settlement"}` | 지금 정산을 다시 계산해 nice_meet 웹에 보냅니다. `settlement`는 확인 카드에서 본 정산(`GET /api/settlement`의 것)이고, 그 뒤에 바뀌었는지 보는 데만 씁니다 | `{"state": "sent", "title"}`. 정산이 바뀌었거나 보낼 정산이 없거나 답을 쓰는 중이면 `409`이고 보내지 않습니다. 웹 서버의 오류는 `POST /api/meeting`과 같습니다 |
 | `POST /api/notice` | 지금 정산표로 공지문을 만들어 `workspace/notice.html`에 저장합니다. 답이 끝날 때도 저장합니다 | `{"state", "text", "html"}`. 정산표가 없으면 `state`만(`error`이면 `message`도) 오고, 옛 `notice.html`은 지웁니다 |
 | `GET /api/conversation` | 지금 대화. 메시지의 꼴은 `conversations.py` 머리에 있습니다 | `{"id", "engine", "created", "updated", "messages"}` |
 | `POST /api/conversation/new` | 새 대화. 엔진 세션을 닫습니다 | `201`. 답을 쓰는 중이면 `409` |

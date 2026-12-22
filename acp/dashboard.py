@@ -4,7 +4,8 @@
       python dashboard.py --no-browser   (브라우저를 열지 않는다)
 
 서버는 JSON API만 낸다. 화면(app/static/)은 그 API를 부르는 클라이언트다.
-하는 일: 엔진 목록과 로그인, 엔진 연결(한 번에 하나), 대화 하나, 허락 카드, 모임 불러오기, 정산표, 공지문.
+하는 일: 엔진 목록과 로그인, 엔진 연결(한 번에 하나), 대화 하나, 허락 카드, 모임 불러오기, 정산표, 공지문,
+정산을 웹으로 보내기.
 custom/의 파일(이름과 색, 업무, 허락 규칙)은 custom_loader.py가 읽어 잇는다.
 대화 기록은 conversations.py가 conversations/에 파일로 남긴다.
 """
@@ -400,7 +401,7 @@ class Platform:
 
         다른 모임으로 바뀌면 replace가 True일 때만 바꾸고, 엔진이 앞 모임의 명단을 쓰지 않게 새 대화를 시작한다.
         """
-        self._refuse_when_busy()
+        self._refuse_when_busy("모임을 불러옵니다")
         try:
             meeting = web_link.fetch_meeting(code, pin)
             with self.lock:
@@ -423,10 +424,32 @@ class Platform:
             self.new_conversation()
         return {"state": "loaded", "meeting": meeting, "changed": before["changed"], "archived": archived}
 
-    def _refuse_when_busy(self):
+    def _refuse_when_busy(self, action):
         with self.lock:
             if self._busy():
-                raise ApiError(409, "답을 쓰는 중입니다. 끝난 뒤에 모임을 불러옵니다.")
+                raise ApiError(409, f"답을 쓰는 중입니다. 끝난 뒤에 {action}.")
+
+    # ---- 정산을 웹으로 보내기 ----
+
+    def send_settlement(self, pin, checked):
+        """지금 정산을 nice_meet 웹에 보낸다. PIN은 요청에만 쓰고 남기지 않는다.
+
+        보내는 금액은 작업 폴더의 파일로 다시 계산한다. checked는 총무가 확인 카드에서 본 정산이고,
+        그 뒤에 정산이 바뀌었는지 보는 데만 쓴다.
+        """
+        self._refuse_when_busy("정산을 보냅니다")
+        data = settlement.table(self.workspace)
+        if data["state"] != "ready":
+            reason = {"no_meeting": "모임 정보가 없습니다. 먼저 모임을 불러오세요.",
+                      "no_expenses": "보낼 지출이 없습니다. 먼저 쓴 돈을 채팅으로 말하세요."}
+            raise ApiError(409, reason.get(data["state"]) or f"계산하지 못해 보내지 않았습니다. {data['message']}")
+        if checked != data["settlement"]:
+            raise ApiError(409, "정산표가 바뀌어서 보내지 않았습니다. 금액을 다시 확인해 주세요.")
+        try:
+            web_link.send_settlement(data["settlement"], pin)
+        except web_link.WebError as error:
+            raise ApiError(error.status, str(error))
+        return {"state": "sent", "title": data["settlement"]["title"]}
 
     def _open(self, conversation_id, engine, history):
         """엔진 세션을 새로 연다. 첫 질문에 붙일 플랫폼 안내에 앞의 대화(history)를 넣는다."""
@@ -597,6 +620,8 @@ def make_handler(platform):
                                                                      body.get("replace") is True))
                 if parts == ["api", "notice"]:
                     return self.send_json(200, platform.make_notice())
+                if parts == ["api", "settlement", "send"]:
+                    return self.send_json(200, platform.send_settlement(body.get("pin"), body.get("settlement")))
                 if parts == ["api", "connect"]:
                     platform.connect(body.get("engine"))
                     return self.send_json(202, {"ok": True})
