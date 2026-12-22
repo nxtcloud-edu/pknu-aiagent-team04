@@ -4,7 +4,7 @@
       python dashboard.py --no-browser   (브라우저를 열지 않는다)
 
 서버는 JSON API만 낸다. 화면(app/static/)은 그 API를 부르는 클라이언트다.
-하는 일: 엔진 목록과 로그인, 엔진 연결(한 번에 하나), 대화 하나, 허락 카드, 정산표.
+하는 일: 엔진 목록과 로그인, 엔진 연결(한 번에 하나), 대화 하나, 허락 카드, 정산표, 공지문.
 custom/의 파일(이름과 색, 업무, 허락 규칙)은 custom_loader.py가 읽어 잇는다.
 대화 기록은 conversations.py가 conversations/에 파일로 남긴다.
 """
@@ -26,7 +26,7 @@ import custom_loader
 import engines
 from conversations import ConversationError, ConversationStore
 from engines import EngineError
-from features import settlement
+from features import notice, settlement
 
 ROOT = pathlib.Path(__file__).parent
 STATIC = ROOT / "app" / "static"
@@ -366,17 +366,32 @@ class Platform:
             if partial:
                 self._record(conversation_id, {"role": "agent", "text": partial, "engine": engine,
                                                "stop": "error", "stopLabel": "오류로 멈춤"})
+            self._refresh_notice()
             return self._fail(conversation_id, error)
         self._record(conversation_id, {
             "role": "agent", "text": result.text, "engine": engine, "stop": result.stop,
             "stopLabel": result.stop_label, "usage": result.usage_text,
             "tools": [tool_line(t) for t in result.tools], "refused": [tool_line(t) for t in result.refused],
             "notices": result.notices})
+        self._refresh_notice()
         with self.lock:
             self.state = "ready"
         self.log.add(type="done", stop=result.stop, stopLabel=result.stop_label, usage=result.usage_text,
                      refused=len(result.refused))
         self._status()
+
+    def _refresh_notice(self):
+        """차례가 끝나면 지출이 바뀌었을 수 있으므로 notice.html을 새로 쓴다. 쓰지 못해도 대화는 계속한다."""
+        try:
+            notice.save(self.workspace)
+        except OSError as error:
+            self.log.add(type="notice", text=f"공지문 파일을 저장하지 못했다: {error}")
+
+    def make_notice(self):
+        try:
+            return notice.save(self.workspace)
+        except OSError as error:
+            raise ApiError(500, f"공지문 파일을 저장하지 못했습니다: {error}")
 
     def _open(self, conversation_id, engine, history):
         """엔진 세션을 새로 연다. 첫 질문에 붙일 플랫폼 안내에 앞의 대화(history)를 넣는다."""
@@ -542,6 +557,8 @@ def make_handler(platform):
                 body = self.read_json()
                 if parts == ["api", "conversation", "new"]:
                     return self.send_json(201, platform.new_conversation())
+                if parts == ["api", "notice"]:
+                    return self.send_json(200, platform.make_notice())
                 if parts == ["api", "connect"]:
                     platform.connect(body.get("engine"))
                     return self.send_json(202, {"ok": True})

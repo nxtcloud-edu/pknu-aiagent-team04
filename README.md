@@ -113,7 +113,7 @@ nice_meet (저장소 pknu-aiagent-team04)
 │  ├─ features/                           우리가 더하는 기능
 │  │  ├─ __init__.py                      폴더 표시 파일
 │  │  ├─ settlement.py                    정산 계산
-│  │  ├─ notice.py                        공지문 만들기 (만들 예정)
+│  │  ├─ notice.py                        공지문 만들기
 │  │  └─ web_link.py                      모임 불러오기와 정산 보내기 (만들 예정)
 │  ├─ dashboard.py                        앱 서버. 이 파일로 실행합니다
 │  ├─ app/
@@ -190,7 +190,7 @@ python dashboard.py
 
 브라우저에서 `http://127.0.0.1:8765`가 열립니다. 오른쪽 위 "설정"을 열고 claude 카드에서 "로그인"을 누르고 화면에 나온 코드를 넣은 뒤 "연결"을 누릅니다. 끝낼 때는 Ctrl+C를 누릅니다.
 
-쓴 돈을 채팅으로 말하면 옆에 정산표가 나옵니다. 모임 불러오기 버튼은 아직 없어서, `contract/meeting-export.json`을 `acp/workspace/meeting.json`으로 복사해 씁니다.
+쓴 돈을 채팅으로 말하면 옆에 정산표가 나오고, "공지문 보기"로 채팅방에 올릴 글을 복사합니다. 모임 불러오기 버튼은 아직 없어서, `contract/meeting-export.json`을 `acp/workspace/meeting.json`으로 복사해 씁니다.
 
 ## 팀
 

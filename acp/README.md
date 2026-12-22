@@ -2,7 +2,7 @@
 
 총무가 AI 에이전트에게 말로 부탁해 모임 정산과 공지를 끝내는 앱입니다. 총무의 PC에서 실행하고, 엔진은 Claude를 씁니다.
 
-> 지금은 쓴 돈을 채팅으로 말하면 정산표가 나오는 데까지 됩니다. 모임 불러오기 버튼은 아직 없어서, `../contract/meeting-export.json`을 `workspace/meeting.json`으로 복사해 씁니다. 만들 기능은 [계획/계획서.md](../계획/계획서.md)에 있습니다.
+> 지금은 쓴 돈을 채팅으로 말하면 정산표가 나오고, 정산표로 공지문(`workspace/notice.html`과 채팅방에 붙여 넣을 글)을 만드는 데까지 됩니다. 모임 불러오기 버튼은 아직 없어서, `../contract/meeting-export.json`을 `workspace/meeting.json`으로 복사해 씁니다. 만들 기능은 [계획/계획서.md](../계획/계획서.md)에 있습니다.
 
 수업 예제 [acp-starter](https://github.com/nxtcloud-edu/acp-starter)에서 시작했습니다. 아래의 엔진, API, 안전 모드 설명은 예제의 것입니다. 예제는 Claude 말고 Kiro와 Codex도 연결할 수 있어 함께 적혀 있습니다.
 
@@ -44,7 +44,7 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 | 위 | 이름과 한 줄 소개(`custom/brand.json`), 지금 연결 상태, "설정" 버튼 |
 | "설정" 창의 엔진 카드 | 로그인 상태, 로그인, 연결, 로그아웃. 지금 대화의 엔진이 강조됩니다 |
 | 왼쪽 대화 | 질문과 답, 엔진이 쓴 도구, 허락 카드, "플랫폼이 보낸 안내". "새 대화"로 비웁니다 |
-| 오른쪽 정산표 | `workspace/`의 `meeting.json`과 `expenses.json`으로 앱이 계산한 결과. 답이 끝날 때마다 새로 계산합니다 |
+| 오른쪽 정산표 | `workspace/`의 `meeting.json`과 `expenses.json`으로 앱이 계산한 결과. 답이 끝날 때마다 새로 계산합니다. "공지문 보기"로 공지문을 미리 보고 글을 복사합니다 |
 
 - 대화는 하나입니다. 기록은 `conversations/`에 남고 커밋되지 않습니다. 앱을 다시 켜도 이어집니다.
 - 엔진을 바꿔 연결해도 대화가 이어집니다. 앱이 앞의 대화(최근 12개, 8000자 안)를 새 엔진에게 넘기기 때문입니다.
@@ -79,7 +79,7 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 
 | 파일 | 하는 일 |
 |---|---|
-| `features/` | 우리가 더하는 기능: 정산 계산(`settlement.py`). 공지문과 nice_meet 웹 연결은 만들 예정 |
+| `features/` | 우리가 더하는 기능: 정산 계산(`settlement.py`), 공지문(`notice.py`). nice_meet 웹 연결은 만들 예정 |
 | `custom/brand.json` | 앱 이름, 한 줄 소개, 강조색 |
 | `custom/업무.md` | 엔진에게 먼저 알리는 내 업무와 규칙. 어느 엔진으로 연결해도 같은 글이 갑니다 |
 | `custom/rules.py` | 허락 규칙. `decide(request)`가 `"allow"`, `"deny"`, `"ask"`를 돌려줍니다 |
@@ -146,6 +146,7 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 | `GET /api/engines` | 엔진 목록, 설치·로그인 상태, 로그인 방식 | `{"engines": [{"name", "installed", "loggedIn", "loginMode", "loginCommand", "canLogout"}]}` |
 | `GET /api/state` | 지금 연결 상태와 답을 쓰는 중인 차례의 사건. 화면을 처음 열 때 부릅니다 | `{"state", "engine", "conversation", "live", "last", "epoch"}` |
 | `GET /api/settlement` | 정산표. 작업 폴더의 파일로 계산합니다 | `{"state"}`. `ready`이면 `settlement`(`../contract/settlement.json`의 꼴)와 `totals`(`charged`, `to_collect`), `no_expenses`이면 `title`과 `participants`, `error`이면 `message`. 모임이 없으면 `no_meeting` |
+| `POST /api/notice` | 지금 정산표로 공지문을 만들어 `workspace/notice.html`에 저장합니다. 답이 끝날 때도 저장합니다 | `{"state", "text", "html"}`. 정산표가 없으면 `state`만(`error`이면 `message`도) 오고, 옛 `notice.html`은 지웁니다 |
 | `GET /api/conversation` | 지금 대화. 메시지의 꼴은 `conversations.py` 머리에 있습니다 | `{"id", "engine", "created", "updated", "messages"}` |
 | `POST /api/conversation/new` | 새 대화. 엔진 세션을 닫습니다 | `201`. 답을 쓰는 중이면 `409` |
 | `POST /api/connect` `{"engine"}` | 엔진 연결. 엔진을 바꾸면 앞의 대화를 새 엔진에 넘깁니다 | `202`. 없는 엔진은 `400`, 답을 쓰는 중이면 `409` |

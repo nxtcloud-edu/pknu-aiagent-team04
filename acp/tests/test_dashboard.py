@@ -173,6 +173,20 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual((status, body["state"]), (200, "ready"))
         self.assertEqual(body["totals"], {"charged": 10002, "to_collect": 6668})
 
+    def test_notice_is_saved_after_a_turn_and_on_request(self):
+        file = self.root / "workspace" / "notice.html"
+        self.assertEqual(self.call("POST", "/api/notice", {}), (200, {"state": "no_meeting"}))
+        meeting = {"title": "모임", "organizer": "총무", "participants": ["총무", "민수"]}
+        expenses = [{"item": "1차", "total_amount": 10000, "targets": ["총무", "민수"]}]
+        for name, value in (("meeting.json", meeting), ("expenses.json", expenses)):
+            (self.root / "workspace" / name).write_text(json.dumps(value), encoding="utf-8")
+        self.ask("안녕")
+        self.assertIn("5,000원", file.read_text(encoding="utf-8"))
+        status, body = self.call("POST", "/api/notice", {})
+        self.assertEqual((status, body["state"]), (200, "ready"))
+        self.assertIn("- 민수 5,000원", body["text"])
+        self.assertEqual(file.read_text(encoding="utf-8"), body["html"])
+
     def test_events_tell_a_stale_page_to_start_over(self):
         status, body = self.call("GET", "/api/events?after=500")   # 서버를 다시 켜기 전의 번호
         self.assertEqual((status, body["events"]), (200, []))
