@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import urllib.error
 import urllib.request
 from urllib.parse import urlparse
@@ -139,7 +140,7 @@ def _archive(workspace):
 def save_meeting(workspace, meeting):
     """meeting.json을 바꾼다. 다른 모임이면 앞 모임의 지출을 보관한다. 보관한 폴더 이름(없으면 None)을 돌려준다.
 
-    중간에 실패하면 지출을 제자리에 돌려놓고 OSError를 낸다.
+    모임을 바꾸다 실패하면 지출을 제자리에 돌려놓고 OSError를 낸다. 공지문을 못 고친 것은 실패로 보지 않는다.
     """
     before = compare(workspace, meeting)
     expenses, temp = workspace / "expenses.json", workspace / "meeting.json.tmp"
@@ -157,5 +158,8 @@ def save_meeting(workspace, meeting):
             (folder / expenses.name).replace(expenses)
         temp.unlink(missing_ok=True)
         raise
-    notice.save(workspace)   # 앞 모임의 공지문이 남지 않게 새로 쓰거나 지운다
+    try:
+        notice.save(workspace)   # 앞 모임의 공지문이 남지 않게 새로 쓰거나 지운다
+    except OSError as error:   # 모임은 이미 저장했다. 공지문은 "공지문 보기"를 누를 때 다시 만든다
+        print(f"옛 공지문이 남았을 수 있습니다: {error}", file=sys.stderr)
     return folder.name if folder else None

@@ -3,6 +3,8 @@
 실행: python -m unittest discover tests
 """
 
+import contextlib
+import io
 import json
 import pathlib
 import socket
@@ -183,6 +185,20 @@ class WebLinkTest(unittest.TestCase):
             self.assertEqual(self.load(replace=True)[0], 500)
         self.assertEqual((self.read("meeting.json")["meeting_code"], self.read("expenses.json")), ("old999", EXPENSES))
         self.assertFalse((self.workspace / "meeting.json.tmp").exists())
+
+    def test_meeting_is_loaded_even_when_the_notice_cannot_be_changed(self):
+        self.write("meeting.json", {**MEETING, "meeting_code": "old999"})
+        self.write("expenses.json", EXPENSES)
+        (self.workspace / "notice.html").mkdir()   # 지울 수 없는 공지문
+        talk = self.platform.conversation()["id"]
+        self.platform.store.append(talk, {"role": "user", "text": "앞 모임 이야기"})
+        with contextlib.redirect_stderr(io.StringIO()) as log:
+            status, body = self.load(replace=True)
+        self.assertEqual((status, body["state"], body["changed"]), (200, "loaded", True))
+        self.assertIn("공지문", log.getvalue())
+        self.assertEqual(self.read(f"{body['archived']}/expenses.json"), EXPENSES)
+        self.assertEqual(self.read("meeting.json"), MEETING)
+        self.assertEqual(self.platform.conversation()["messages"], [])
 
     def test_busy_engine_refuses_loading(self):
         self.platform.state = "busy"
