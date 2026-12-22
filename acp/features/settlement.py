@@ -27,7 +27,8 @@ def per_person(total, count):
     return -(-total // count)
 
 
-def _check_meeting(meeting):
+def check_meeting(meeting):
+    """참여자 명단을 돌려준다. 명단이나 총무가 이상하면 SettlementError."""
     names = meeting.get("participants") if isinstance(meeting, dict) else None
     if not isinstance(names, list) or not names or not all(isinstance(n, str) and n for n in names):
         raise SettlementError("모임의 참여자 명단이 없습니다.")
@@ -61,7 +62,7 @@ def _check_expense(expense, names):
 
 def settle(meeting, expenses):
     """모임과 지출 목록을 받아 정산 결과를 돌려준다. 입력이 틀리면 SettlementError."""
-    names = _check_meeting(meeting)
+    names = check_meeting(meeting)
     if not isinstance(expenses, list) or not expenses:
         raise SettlementError("지출이 없습니다.")
     dues = {name: 0 for name in names}
@@ -116,7 +117,7 @@ def table(workspace):
         return {"state": "no_meeting"}
     try:
         meeting = _load_workspace(meeting_file)
-        names = _check_meeting(meeting)
+        names = check_meeting(meeting)
         expenses = _load_workspace(expenses_file) if expenses_file.is_file() else []
         if expenses == []:
             return {"state": "no_expenses", "title": meeting.get("title"), "participants": names}

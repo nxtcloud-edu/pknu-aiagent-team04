@@ -2,7 +2,7 @@
 
 총무가 AI 에이전트에게 말로 부탁해 모임 정산과 공지를 끝내는 앱입니다. 총무의 PC에서 실행하고, 엔진은 Claude를 씁니다.
 
-> 지금은 쓴 돈을 채팅으로 말하면 정산표가 나오고, 정산표로 공지문(`workspace/notice.html`과 채팅방에 붙여 넣을 글)을 만드는 데까지 됩니다. 모임 불러오기 버튼은 아직 없어서, `../contract/meeting-export.json`을 `workspace/meeting.json`으로 복사해 씁니다. 만들 기능은 [계획/계획서.md](../계획/계획서.md)에 있습니다.
+> 지금은 "모임 불러오기"로 nice_meet 웹에서 확정한 모임을 가져오고, 쓴 돈을 채팅으로 말하면 정산표가 나오고, 정산표로 공지문(`workspace/notice.html`과 채팅방에 붙여 넣을 글)을 만드는 데까지 됩니다. 정산 결과를 웹으로 보내는 버튼은 아직 없습니다. 만들 기능은 [계획/계획서.md](../계획/계획서.md)에 있습니다.
 
 수업 예제 [acp-starter](https://github.com/nxtcloud-edu/acp-starter)에서 시작했습니다. 아래의 엔진, API, 안전 모드 설명은 예제의 것입니다. 예제는 Claude 말고 Kiro와 Codex도 연결할 수 있어 함께 적혀 있습니다.
 
@@ -10,7 +10,10 @@
 
 1. 이 폴더(`acp/`)에서 `python dashboard.py`를 실행합니다. 브라우저에서 `http://127.0.0.1:8765`가 열립니다.
 2. 오른쪽 위 "설정"을 열고 claude 카드에서 "로그인"을 누르고 화면에 나온 코드를 넣은 뒤 "연결"을 누릅니다.
-3. 끝낼 때는 터미널에서 Ctrl+C를 누릅니다.
+3. 정산표 위의 "모임 불러오기"를 누르고 nice_meet 웹의 모임 코드와 총무 PIN을 넣습니다. 웹 서버가 켜져 있어야 하고, 시간과 장소를 확정한 모임만 가져올 수 있습니다.
+4. 끝낼 때는 터미널에서 Ctrl+C를 누릅니다.
+
+웹 서버의 주소는 `http://127.0.0.1:8080`입니다. 다른 곳에 있으면 `acp/.env`에 `NICE_MEET_API=http://주소`를 적고 앱을 다시 켭니다. 웹 서버 없이 정산만 해 보려면 `cp ../contract/meeting-export.json workspace/meeting.json`으로 예시 모임을 넣습니다.
 
 ## 준비
 
@@ -44,6 +47,7 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 | 위 | 이름과 한 줄 소개(`custom/brand.json`), 지금 연결 상태, "설정" 버튼 |
 | "설정" 창의 엔진 카드 | 로그인 상태, 로그인, 연결, 로그아웃. 지금 대화의 엔진이 강조됩니다 |
 | 왼쪽 대화 | 질문과 답, 엔진이 쓴 도구, 허락 카드, "플랫폼이 보낸 안내". "새 대화"로 비웁니다 |
+| 오른쪽 "모임 불러오기" | 모임 코드와 PIN으로 nice_meet 웹의 확정한 모임을 가져와 `workspace/meeting.json`에 저장합니다. PIN은 저장하지 않습니다. 다른 모임으로 바꾸면 먼저 묻고, 앞 모임의 지출은 `workspace/이전모임-<코드>-<시각>/`에 옮기고 새 대화를 시작합니다 |
 | 오른쪽 정산표 | `workspace/`의 `meeting.json`과 `expenses.json`으로 앱이 계산한 결과. 답이 끝날 때마다 새로 계산합니다. "공지문 보기"로 공지문을 미리 보고 글을 복사합니다 |
 
 - 대화는 하나입니다. 기록은 `conversations/`에 남고 커밋되지 않습니다. 앱을 다시 켜도 이어집니다.
@@ -79,7 +83,7 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 
 | 파일 | 하는 일 |
 |---|---|
-| `features/` | 우리가 더하는 기능: 정산 계산(`settlement.py`), 공지문(`notice.py`). nice_meet 웹 연결은 만들 예정 |
+| `features/` | 우리가 더하는 기능: 정산 계산(`settlement.py`), 공지문(`notice.py`), 모임 불러오기(`web_link.py`). 웹으로 보내기는 만들 예정 |
 | `custom/brand.json` | 앱 이름, 한 줄 소개, 강조색 |
 | `custom/업무.md` | 엔진에게 먼저 알리는 내 업무와 규칙. 어느 엔진으로 연결해도 같은 글이 갑니다 |
 | `custom/rules.py` | 허락 규칙. `decide(request)`가 `"allow"`, `"deny"`, `"ask"`를 돌려줍니다 |
@@ -88,9 +92,8 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 | `custom_loader.py` | `custom/`를 읽고 플랫폼 안내를 만듭니다 |
 | `conversations.py` | 대화 기록을 `conversations/<번호>.json`으로 읽고 씁니다 |
 | `engines/` | 엔진 층. `base.py`가 공통 통역이고, 엔진 하나에 파일 하나입니다 |
-| `login.py`, `chat.py` | 터미널 예제: 로그인, 대화(`python chat.py claude`) |
+| `login.py` | 터미널에서 로그인하기(`python login.py claude`) |
 | `tests/` | 가짜 엔진으로 도는 테스트. `python -m unittest discover tests`. 사용량이 들지 않습니다 |
-| `만들_곳.md` | 바꾸거나 더할 수 있는 곳 |
 | `AGENTS.md`, `CLAUDE.md` | 이 폴더를 고치는 코딩 에이전트용 개발 안내 |
 | `../계획/`, `../기록/`, `../발표/`, `../안내/` | 팀 계획, 작업 기록, 발표 자료, 수업 안내. 저장소 맨 위에 있습니다 |
 
@@ -145,6 +148,7 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 | `GET /api/brand` | 이름, 한 줄 소개, 색 | `{"name", "tagline", "accent"}` |
 | `GET /api/engines` | 엔진 목록, 설치·로그인 상태, 로그인 방식 | `{"engines": [{"name", "installed", "loggedIn", "loginMode", "loginCommand", "canLogout"}]}` |
 | `GET /api/state` | 지금 연결 상태와 답을 쓰는 중인 차례의 사건. 화면을 처음 열 때 부릅니다 | `{"state", "engine", "conversation", "live", "last", "epoch"}` |
+| `POST /api/meeting` `{"code", "pin", "replace"}` | nice_meet 웹에서 확정한 모임을 가져와 `workspace/meeting.json`에 저장합니다. 다른 모임으로 바꿀 때는 `replace`가 `true`여야 합니다 | `{"state": "loaded", "meeting", "changed", "archived"}`. 다른 모임이면 먼저 `{"state": "confirm", "title", "current", "expenses"}`가 오고 아무것도 바꾸지 않습니다. 웹 서버의 `400`, `403`, `404`, `409`, `429`는 그대로 전하고, 연결하지 못하면 `502`, 답을 쓰는 중이면 `409` |
 | `GET /api/settlement` | 정산표. 작업 폴더의 파일로 계산합니다 | `{"state"}`. `ready`이면 `settlement`(`../contract/settlement.json`의 꼴)와 `totals`(`charged`, `to_collect`), `no_expenses`이면 `title`과 `participants`, `error`이면 `message`. 모임이 없으면 `no_meeting` |
 | `POST /api/notice` | 지금 정산표로 공지문을 만들어 `workspace/notice.html`에 저장합니다. 답이 끝날 때도 저장합니다 | `{"state", "text", "html"}`. 정산표가 없으면 `state`만(`error`이면 `message`도) 오고, 옛 `notice.html`은 지웁니다 |
 | `GET /api/conversation` | 지금 대화. 메시지의 꼴은 `conversations.py` 머리에 있습니다 | `{"id", "engine", "created", "updated", "messages"}` |
@@ -169,6 +173,7 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 | `permission_result`, `rule_error` | 허락 결과, 규칙 오류 |
 | `note`, `notice` | 플랫폼이 대화에 남긴 알림(예: 엔진을 바꿨다), 거절 뒤 이어서 하게 한 알림 |
 | `conversation` | 새 대화를 열었다 |
+| `meeting` | 모임을 불러왔다. 화면은 정산표를 다시 읽습니다 |
 | `record_error` | 대화 기록을 저장하지 못했다. 답은 계속 받습니다 |
 | `done` | 차례 끝. `stop`, `stopLabel`, `usage`, `refused` |
 | `login` | 로그인 진행. `engine`, `state`(`started`, `waiting`, `checking`, `done`, `failed`, `cancelled`, `logged_out`) |

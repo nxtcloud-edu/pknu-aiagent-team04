@@ -4,7 +4,7 @@
       python dashboard.py --no-browser   (브라우저를 열지 않는다)
 
 서버는 JSON API만 낸다. 화면(app/static/)은 그 API를 부르는 클라이언트다.
-하는 일: 엔진 목록과 로그인, 엔진 연결(한 번에 하나), 대화 하나, 허락 카드, 정산표, 공지문.
+하는 일: 엔진 목록과 로그인, 엔진 연결(한 번에 하나), 대화 하나, 허락 카드, 모임 불러오기, 정산표, 공지문.
 custom/의 파일(이름과 색, 업무, 허락 규칙)은 custom_loader.py가 읽어 잇는다.
 대화 기록은 conversations.py가 conversations/에 파일로 남긴다.
 """
@@ -26,7 +26,7 @@ import custom_loader
 import engines
 from conversations import ConversationError, ConversationStore
 from engines import EngineError
-from features import notice, settlement
+from features import notice, settlement, web_link
 
 ROOT = pathlib.Path(__file__).parent
 STATIC = ROOT / "app" / "static"
@@ -393,6 +393,41 @@ class Platform:
         except OSError as error:
             raise ApiError(500, f"공지문 파일을 저장하지 못했습니다: {error}")
 
+    # ---- 모임 불러오기 ----
+
+    def load_meeting(self, code, pin, replace=False):
+        """nice_meet 웹에서 확정한 모임을 가져와 저장한다. PIN은 요청에만 쓰고 남기지 않는다.
+
+        다른 모임으로 바뀌면 replace가 True일 때만 바꾸고, 엔진이 앞 모임의 명단을 쓰지 않게 새 대화를 시작한다.
+        """
+        self._refuse_when_busy()
+        try:
+            meeting = web_link.fetch_meeting(code, pin)
+            with self.lock:
+                if self._busy():   # 가져오는 사이에 질문을 보냈다
+                    raise ApiError(409, "답을 쓰는 중입니다. 끝난 뒤에 모임을 불러옵니다.")
+                before = web_link.compare(self.workspace, meeting)
+                if before["changed"] and not replace:
+                    return {"state": "confirm", "title": meeting["title"],
+                            "current": before["title"], "expenses": before["expenses"]}
+                archived = web_link.save_meeting(self.workspace, meeting)
+                old = self._detach() if before["changed"] else None
+        except web_link.WebError as error:
+            raise ApiError(error.status, str(error))
+        except OSError as error:
+            raise ApiError(500, f"모임을 저장하지 못했습니다: {error}")
+        if old:
+            old.close()
+        self.log.add(type="meeting")
+        if before["changed"]:
+            self.new_conversation()
+        return {"state": "loaded", "meeting": meeting, "changed": before["changed"], "archived": archived}
+
+    def _refuse_when_busy(self):
+        with self.lock:
+            if self._busy():
+                raise ApiError(409, "답을 쓰는 중입니다. 끝난 뒤에 모임을 불러옵니다.")
+
     def _open(self, conversation_id, engine, history):
         """엔진 세션을 새로 연다. 첫 질문에 붙일 플랫폼 안내에 앞의 대화(history)를 넣는다."""
         preamble = custom_loader.preamble(self.custom, history)
@@ -557,6 +592,9 @@ def make_handler(platform):
                 body = self.read_json()
                 if parts == ["api", "conversation", "new"]:
                     return self.send_json(201, platform.new_conversation())
+                if parts == ["api", "meeting"]:
+                    return self.send_json(200, platform.load_meeting(body.get("code"), body.get("pin"),
+                                                                     body.get("replace") is True))
                 if parts == ["api", "notice"]:
                     return self.send_json(200, platform.make_notice())
                 if parts == ["api", "connect"]:
