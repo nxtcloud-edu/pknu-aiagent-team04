@@ -12,7 +12,10 @@
 | `POST /api/meetings` | 모임을 만들고 코드와 PIN 발급 | 없음 |
 | `GET /api/meetings/:code` | 모임과 투표 결과 보기 | 없음 |
 | `POST /api/meetings/:code/participants` | 닉네임으로 참여하고 참여 번호 받기 | 없음 |
-| `PUT /api/meetings/:code/votes` | 내 투표 저장. 참여 번호 필요 | 없음 |
+| `POST /api/meetings/:code/time-slots` | 후보 시간 추가. 참여 번호 필요 | 없음 |
+| `PUT /api/meetings/:code/votes` | 내 시간 투표 저장. 참여 번호 필요 | 없음 |
+| `POST /api/meetings/:code/places` | 후보 장소 추가. 참여 번호 필요 | 없음 |
+| `PUT /api/meetings/:code/place-votes` | 내 장소 투표 저장. 참여 번호 필요 | 없음 |
 | `POST /api/meetings/:code/confirm` | 시간과 장소 확정 | 필요 |
 | `GET /api/meetings/:code/export` | 결과 JSON 내보내기 | 필요 |
 | `POST /api/meetings/:code/settlement` | 정산 결과 받기 | 필요 |

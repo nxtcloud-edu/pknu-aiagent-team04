@@ -51,6 +51,59 @@
       </form>
       <p id="me" hidden>참여 중: <strong id="me-name"></strong></p>
       <p id="join-error" class="error" role="alert"></p>
+
+      <div id="time-vote-section">
+        <h3>시간 투표</h3>
+        <p id="confirmed-time-banner" class="confirmed-banner" hidden></p>
+
+        <form id="add-slot-form" class="slot-form" hidden>
+          <div class="slot-inputs">
+            <label>날짜
+              <input id="slot-date" type="date" required>
+            </label>
+            <label>시간
+              <input id="slot-time" type="time" required>
+            </label>
+          </div>
+          <button type="submit">후보 시간 추가</button>
+        </form>
+
+        <p id="vote-hint" class="muted" hidden></p>
+        <p id="vote-error" class="error" role="alert"></p>
+        <ul id="time-slots-list" class="slot-list"></ul>
+      </div>
+
+      <div id="place-vote-section">
+        <h3>장소 투표</h3>
+        <form id="add-place-form" class="slot-form" hidden>
+          <label>후보 장소
+            <input id="place-name" maxlength="100" required placeholder="예: 대연동 OO삼겹살">
+          </label>
+          <button type="submit">후보 장소 추가</button>
+        </form>
+        <p id="place-error" class="error" role="alert"></p>
+        <ul id="places-list" class="slot-list"></ul>
+      </div>
+
+      <div id="confirm-section" hidden>
+        <details id="confirm-details" class="confirm-details">
+          <summary class="confirm-summary">시간·장소 최종 확정 (총무)</summary>
+          <p id="confirm-empty-hint" class="muted" hidden>먼저 시간 후보와 장소 후보를 1개 이상 등록해 주세요.</p>
+          <form id="confirm-form" class="slot-form">
+            <label>확정 시간
+              <select id="confirm-time" required></select>
+            </label>
+            <label>확정 장소
+              <select id="confirm-place" required></select>
+            </label>
+            <label>총무 PIN (4자리)
+              <input id="confirm-pin" type="password" inputmode="numeric" maxlength="4" required placeholder="4자리 숫자">
+            </label>
+            <button id="confirm-submit" type="submit">최종 확정하기</button>
+            <p id="confirm-error" class="error" role="alert"></p>
+          </form>
+        </details>
+      </div>
     </section>
   </main>
   <script type="module" src="js/meeting.js"></script>

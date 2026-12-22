@@ -6,6 +6,7 @@ from flask_cors import CORS
 
 import db
 from routes.meetings import bp as meetings_bp
+from routes.votes import bp as votes_bp
 
 
 def create_app():
@@ -21,6 +22,7 @@ def create_app():
 
     db.init_db()
     app.register_blueprint(meetings_bp)
+    app.register_blueprint(votes_bp)
     return app
 
 
