@@ -27,6 +27,7 @@ class TimeVoteTestCase(unittest.TestCase):
         self.assertEqual(res.status_code, 201)
         data = res.get_json()
         self.code = data["meeting_code"]
+        self.pin = data["pin"]
         self.organizer_id = data["participant_id"]
 
         res2 = self.client.post(
@@ -155,6 +156,118 @@ class TimeVoteTestCase(unittest.TestCase):
             },
         )
         self.assertEqual(vote_after.status_code, 409)
+
+    def test_place_vote_confirm_and_blocks(self):
+        # 장소 후보 2개 추가
+        p1 = self.client.post(
+            f"/api/meetings/{self.code}/places",
+            json={"participant_id": self.organizer_id, "place_name": "대연동 OO삼겹살"},
+        )
+        self.assertEqual(p1.status_code, 201)
+        place1_id = p1.get_json()["id"]
+
+        p2 = self.client.post(
+            f"/api/meetings/{self.code}/places",
+            json={"participant_id": self.minsu_id, "place_name": "경성대 XX카페"},
+        )
+        self.assertEqual(p2.status_code, 201)
+        place2_id = p2.get_json()["id"]
+
+        # 중복 장소 차단 (409)
+        dup = self.client.post(
+            f"/api/meetings/{self.code}/places",
+            json={"participant_id": self.organizer_id, "place_name": "대연동 OO삼겹살"},
+        )
+        self.assertEqual(dup.status_code, 409)
+
+        # 투표: 1번에 2표, 2번에 1표
+        self.assertEqual(
+            self.client.put(
+                f"/api/meetings/{self.code}/place-votes",
+                json={"participant_id": self.organizer_id, "place_id": place1_id, "voted": True},
+            ).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.put(
+                f"/api/meetings/{self.code}/place-votes",
+                json={"participant_id": self.minsu_id, "place_id": place1_id, "voted": True},
+            ).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.put(
+                f"/api/meetings/{self.code}/place-votes",
+                json={"participant_id": self.minsu_id, "place_id": place2_id, "voted": True},
+            ).status_code,
+            200,
+        )
+
+        # 득표수 많은 순 정렬 확인
+        meeting = self.client.get(f"/api/meetings/{self.code}").get_json()
+        self.assertEqual([p["id"] for p in meeting["places"]], [place1_id, place2_id])
+        self.assertEqual(meeting["places"][0]["vote_count"], 2)
+
+        # 총무 PIN으로 최종 확정
+        conf = self.client.post(
+            f"/api/meetings/{self.code}/confirm",
+            headers={"X-Meeting-Pin": self.pin},
+            json={
+                "confirmed_time": "2026-12-26 18:00",
+                "confirmed_place": "대연동 OO삼겹살",
+            },
+        )
+        self.assertEqual(conf.status_code, 200)
+        self.assertEqual(conf.get_json()["confirmed_place"], "대연동 OO삼겹살")
+
+        # 확정 후 시간/장소 추가 및 투표 모두 차단 (409)
+        self.assertEqual(
+            self.client.post(
+                f"/api/meetings/{self.code}/time-slots",
+                json={"participant_id": self.organizer_id, "slot_label": "2026-12-28 18:00"},
+            ).status_code,
+            409,
+        )
+        self.assertEqual(
+            self.client.post(
+                f"/api/meetings/{self.code}/places",
+                json={"participant_id": self.organizer_id, "place_name": "새 장소"},
+            ).status_code,
+            409,
+        )
+        self.assertEqual(
+            self.client.put(
+                f"/api/meetings/{self.code}/place-votes",
+                json={"participant_id": self.minsu_id, "place_id": place1_id, "voted": False},
+            ).status_code,
+            409,
+        )
+
+    def test_pin_lockout_after_5_failures(self):
+        wrong_pin = "0000" if self.pin != "0000" else "9999"
+        for i in range(4):
+            res = self.client.post(
+                f"/api/meetings/{self.code}/confirm",
+                headers={"X-Meeting-Pin": wrong_pin},
+                json={"confirmed_time": "2026-12-26 18:00", "confirmed_place": "대연동 OO삼겹살"},
+            )
+            self.assertEqual(res.status_code, 403, f"Attempt {i + 1} should be 403")
+
+        # 5번째 실패 -> 429 차단
+        res5 = self.client.post(
+            f"/api/meetings/{self.code}/confirm",
+            headers={"X-Meeting-Pin": wrong_pin},
+            json={"confirmed_time": "2026-12-26 18:00", "confirmed_place": "대연동 OO삼겹살"},
+        )
+        self.assertEqual(res5.status_code, 429)
+
+        # 잠금 중에는 맞는 PIN을 넣어도 429 차단
+        res_correct = self.client.post(
+            f"/api/meetings/{self.code}/confirm",
+            headers={"X-Meeting-Pin": self.pin},
+            json={"confirmed_time": "2026-12-26 18:00", "confirmed_place": "대연동 OO삼겹살"},
+        )
+        self.assertEqual(res_correct.status_code, 429)
 
 
 if __name__ == "__main__":

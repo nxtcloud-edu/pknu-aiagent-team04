@@ -31,6 +31,7 @@ $("create-form").addEventListener("submit", async (e) => {
     localStorage.setItem(myKey(r.meeting_code), JSON.stringify({
       participant_id: r.participant_id,
       nickname: $("organizer").value.trim(),
+      pin: r.pin,
     }));
     $("created-code").textContent = r.meeting_code;
     $("created-pin").textContent = r.pin;

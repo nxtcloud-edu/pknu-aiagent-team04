@@ -76,3 +76,34 @@ def join_meeting(code):
     except db.DuplicateNickname:
         return _error("이미 있는 닉네임입니다.", 409)
     return jsonify({"participant_id": participant_id, "nickname": nickname}), 201
+
+
+@bp.post("/api/meetings/<code>/confirm")
+def confirm_meeting(code):
+    pin = request.headers.get("X-Meeting-Pin", "")
+    try:
+        found = db.verify_pin(code, pin)
+    except db.PinLocked:
+        return _error("PIN을 5번 틀려 10분 동안 막혔습니다.", 429)
+    except db.InvalidPin as e:
+        return _error(f"PIN이 올바르지 않습니다. ({e.fail_count}/5)", 403)
+
+    if not found:
+        return _error("없는 모임입니다.", 404)
+
+    body = request.get_json(silent=True) or {}
+    confirmed_time = _clean(body.get("confirmed_time"), 30)
+    confirmed_place = _clean(body.get("confirmed_place"), 100)
+    if confirmed_time is None:
+        return _error("확정 시간을 1~30자로 적어 주세요.", 400)
+    if confirmed_place is None:
+        return _error("확정 장소를 1~100자로 적어 주세요.", 400)
+
+    try:
+        result = db.confirm_meeting(code, confirmed_time, confirmed_place)
+    except db.MeetingConfirmed:
+        return _error("이미 확정된 모임입니다.", 409)
+
+    if result is None:
+        return _error("없는 모임입니다.", 404)
+    return jsonify(result)

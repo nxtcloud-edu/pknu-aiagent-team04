@@ -2,8 +2,8 @@
 // 서버 주소를 바꾸려면 index.html에서 api.js보다 먼저 window.API_BASE를 정합니다.
 const API_BASE = window.API_BASE || "http://127.0.0.1:8080";
 
-async function request(method, path, body) {
-  const options = { method, headers: {} };
+async function request(method, path, body, extraHeaders) {
+  const options = { method, headers: { ...(extraHeaders || {}) } };
   if (body !== undefined) {
     options.headers["Content-Type"] = "application/json";
     options.body = JSON.stringify(body);
@@ -43,4 +43,28 @@ export function saveTimeVotes(code, participantId, votes) {
     participant_id: participantId,
     votes,
   });
+}
+
+export function addPlace(code, participantId, placeName) {
+  return request("POST", "/api/meetings/" + encodeURIComponent(code) + "/places", {
+    participant_id: participantId,
+    place_name: placeName,
+  });
+}
+
+export function savePlaceVote(code, participantId, placeId, voted) {
+  return request("PUT", "/api/meetings/" + encodeURIComponent(code) + "/place-votes", {
+    participant_id: participantId,
+    place_id: placeId,
+    voted,
+  });
+}
+
+export function confirmMeeting(code, pin, confirmedTime, confirmedPlace) {
+  return request(
+    "POST",
+    "/api/meetings/" + encodeURIComponent(code) + "/confirm",
+    { confirmed_time: confirmedTime, confirmed_place: confirmedPlace },
+    { "X-Meeting-Pin": pin }
+  );
 }

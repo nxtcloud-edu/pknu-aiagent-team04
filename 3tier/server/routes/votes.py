@@ -82,3 +82,54 @@ def save_votes(code):
     if saved is None:
         return _error("없는 모임입니다.", 404)
     return jsonify({"ok": True, "saved": saved})
+
+
+@bp.post("/api/meetings/<code>/places")
+def add_place(code):
+    body = request.get_json(silent=True) or {}
+    participant_id = body.get("participant_id")
+    place_name = _clean(body.get("place_name"), 100)
+
+    if not _is_int(participant_id):
+        return _error("참여 번호가 필요합니다.", 403)
+    if place_name is None:
+        return _error("후보 장소를 1~100자로 적어 주세요.", 400)
+
+    try:
+        place_id = db.add_place(code, participant_id, place_name)
+    except db.MeetingConfirmed:
+        return _error("이미 확정된 모임이라 후보 장소를 추가할 수 없습니다.", 409)
+    except db.InvalidParticipant:
+        return _error("참여 번호가 올바르지 않습니다.", 403)
+    except db.DuplicatePlace:
+        return _error("이미 등록된 장소입니다.", 409)
+
+    if place_id is None:
+        return _error("없는 모임입니다.", 404)
+    return jsonify({"id": place_id, "place_name": place_name}), 201
+
+
+@bp.put("/api/meetings/<code>/place-votes")
+def save_place_vote(code):
+    body = request.get_json(silent=True) or {}
+    participant_id = body.get("participant_id")
+    place_id = body.get("place_id")
+    voted = body.get("voted")
+
+    if not _is_int(participant_id):
+        return _error("참여 번호가 필요합니다.", 403)
+    if not _is_int(place_id) or not isinstance(voted, bool):
+        return _error("place_id와 voted(true/false)를 확인해 주세요.", 400)
+
+    try:
+        ok = db.save_place_vote(code, participant_id, place_id, voted)
+    except db.MeetingConfirmed:
+        return _error("이미 확정된 모임이라 투표를 바꿀 수 없습니다.", 409)
+    except db.InvalidParticipant:
+        return _error("참여 번호가 올바르지 않습니다.", 403)
+    except db.InvalidPlace:
+        return _error("존재하지 않는 후보 장소입니다.", 400)
+
+    if ok is None:
+        return _error("없는 모임입니다.", 404)
+    return jsonify({"ok": True, "place_id": place_id, "voted": voted})
