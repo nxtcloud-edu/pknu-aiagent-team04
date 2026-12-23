@@ -120,6 +120,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .chat-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px 0; }
 .placeholder { color: var(--muted); font-size: 14px; text-align: center; margin: auto; }
+.placeholder button { display: block; max-width: 100%; margin: 8px auto 0; }
 .msg { max-width: 85%; white-space: pre-wrap; word-break: break-word; line-height: 1.6; font-size: 14px; }
 .msg.user { align-self: flex-end; background: var(--accent-soft); padding: 8px 12px; border-radius: var(--radius); }
 .msg.agent { align-self: flex-start; background: var(--sunken); padding: 8px 12px; border-radius: var(--radius); }

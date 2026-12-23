@@ -120,7 +120,8 @@ def table(workspace):
         names = check_meeting(meeting)
         expenses = _load_workspace(expenses_file) if expenses_file.is_file() else []
         if expenses == []:
-            return {"state": "no_expenses", "title": meeting.get("title"), "participants": names}
+            return {"state": "no_expenses", "title": meeting.get("title"), "organizer": meeting["organizer"],
+                    "participants": names}
         result = settle(meeting, expenses)
         return {"state": "ready", "settlement": result, "totals": totals(result)}
     except SettlementError as error:

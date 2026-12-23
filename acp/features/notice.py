@@ -37,7 +37,7 @@ td:last-child {{ text-align: right; white-space: nowrap; }}
 <h2>쓴 돈</h2>
 <table>
 {spent}
-<tr class="total"><td>합계</td><td>{charged}</td></tr>
+<tr class="total"><td>낼 돈 합계</td><td>{charged}</td></tr>
 </table>
 <h2>보낼 돈</h2>
 <table>
@@ -77,7 +77,7 @@ def text(data):
     lines = [f"[{p['title']}] 정산 안내", p["when"], "", "■ 쓴 돈"]
     lines += [f"- {e['item']} {won(e['total_amount'])} ({len(e['targets'])}명, 1인당 {won(e['per_person_amount'])})"
               for e in p["expenses"]]
-    lines += [f"합계 {p['charged']}", "", "■ 보낼 돈"]
+    lines += [f"낼 돈 합계 {p['charged']}", "", "■ 보낼 돈"]
     lines += [f"- {name} {due}" for name, due in p["dues"]]
     lines += ["", p["ask"], p["note"]]
     return "\n".join(lines).strip() + "\n"

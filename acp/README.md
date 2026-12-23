@@ -48,9 +48,9 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 |---|---|
 | 위 | 이름과 한 줄 소개(`custom/brand.json`), 지금 연결 상태, "설정" 버튼 |
 | "설정" 창의 엔진 카드 | 로그인 상태, 로그인, 연결, 로그아웃. 지금 대화의 엔진이 강조됩니다 |
-| 왼쪽 대화 | 질문과 답, 엔진이 쓴 도구, 허락 카드, "플랫폼이 보낸 안내". 입금 상태를 말하면 입력칸 위에 확인 카드가 나옵니다. "새 대화"로 비웁니다 |
+| 왼쪽 대화 | 질문과 답, 허락 카드, 거절과 오류. 엔진이 쓴 도구, 플랫폼이 보낸 안내, 사용량은 "작업 과정 보기"를 누르면 보입니다. 빈 대화에는 예시 문장이 나오고(정산표가 있으면 입금 상태 바꾸기도), 누르면 입력칸에 들어갑니다. 입금 상태를 말하면 입력칸 위에 확인 카드가 나옵니다. "새 대화"로 비웁니다 |
 | 오른쪽 "모임 불러오기" | 모임 코드와 PIN으로 nice_meet 웹의 확정한 모임을 가져와 `workspace/meeting.json`에 저장합니다. PIN은 저장하지 않습니다. 다른 모임으로 바꾸면 먼저 묻고, 앞 모임의 지출은 `workspace/이전모임-<코드>-<시각>/`에 옮기고 새 대화를 시작합니다 |
-| 오른쪽 정산표 | `workspace/`의 `meeting.json`과 `expenses.json`으로 앱이 계산한 결과. 답이 끝날 때마다 새로 계산합니다. "공지문 보기"로 공지문을 미리 보고 글을 복사합니다 |
+| 오른쪽 정산표 | `workspace/`의 `meeting.json`과 `expenses.json`으로 앱이 계산한 결과. 답이 끝날 때마다 새로 계산합니다. "공지문 보기"로 공지문을 미리 보고 글을 복사합니다. 맨 아래에 채팅으로 입금 상태를 바꾸는 말이 나옵니다 |
 
 - 대화는 하나입니다. 기록은 `conversations/`에 남고 커밋되지 않습니다. 앱을 다시 켜도 이어집니다.
 - 엔진을 바꿔 연결해도 대화가 이어집니다. 앱이 앞의 대화(최근 12개, 8000자 안)를 새 엔진에게 넘기기 때문입니다.
@@ -151,7 +151,7 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 | `GET /api/engines` | 엔진 목록, 설치·로그인 상태, 로그인 방식 | `{"engines": [{"name", "installed", "loggedIn", "loginMode", "loginCommand", "canLogout"}]}` |
 | `GET /api/state` | 지금 연결 상태와 답을 쓰는 중인 차례의 사건. 화면을 처음 열 때 부릅니다 | `{"state", "engine", "conversation", "live", "last", "epoch"}` |
 | `POST /api/meeting` `{"code", "pin", "replace"}` | nice_meet 웹에서 확정한 모임을 가져와 `workspace/meeting.json`에 저장합니다. 다른 모임으로 바꿀 때는 `replace`가 `true`여야 합니다 | `{"state": "loaded", "meeting", "changed", "archived"}`. 다른 모임이면 먼저 `{"state": "confirm", "title", "current", "expenses"}`가 오고 아무것도 바꾸지 않습니다. 웹 서버의 `400`, `403`, `404`, `409`, `429`는 그대로 전하고, 연결하지 못하면 `502`, 답을 쓰는 중이면 `409` |
-| `GET /api/settlement` | 정산표. 작업 폴더의 파일로 계산합니다 | `{"state"}`. `ready`이면 `settlement`(`../contract/settlement.json`의 꼴)와 `totals`(`charged`, `to_collect`), `no_expenses`이면 `title`과 `participants`, `error`이면 `message`. 모임이 없으면 `no_meeting` |
+| `GET /api/settlement` | 정산표. 작업 폴더의 파일로 계산합니다 | `{"state"}`. `ready`이면 `settlement`(`../contract/settlement.json`의 꼴)와 `totals`(`charged`, `to_collect`), `no_expenses`이면 `title`, `organizer`, `participants`, `error`이면 `message`. 모임이 없으면 `no_meeting` |
 | `POST /api/settlement/send` `{"pin", "settlement"}` | 지금 정산을 다시 계산해 nice_meet 웹에 보냅니다. `settlement`는 확인 카드에서 본 정산(`GET /api/settlement`의 것)이고, 그 뒤에 바뀌었는지 보는 데만 씁니다 | `{"state": "sent", "title"}`. 정산이 바뀌었거나 보낼 정산이 없거나 답을 쓰는 중이면 `409`이고 보내지 않습니다. 웹 서버의 오류는 `POST /api/meeting`과 같습니다 |
 | `GET /api/payments` | 총무의 확인을 기다리는 입금 상태. 엔진이 쓴 `workspace/payments.json`을 검사합니다 | `{"state"}`. `ready`이면 `meeting_code`, `title`, `changes`(`[{"name", "paid"}]`), `error`이면 `message`. 없으면 `none` |
 | `POST /api/payments` `{"pin", "checked"}` | 그 상태를 nice_meet 웹에서 바꿉니다. `checked`는 확인 카드에서 본 내용(`GET /api/payments`의 것)입니다. 한 사람씩 보내고, 실패하면 멈추고 남은 사람만 `payments.json`에 남깁니다 | `{"state": "changed", "changes"}`. 내용이 달라졌거나 바꿀 것이 없거나 답을 쓰는 중이면 `409`. 웹 서버의 오류는 `POST /api/meeting`과 같습니다 |

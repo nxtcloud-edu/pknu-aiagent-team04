@@ -52,7 +52,8 @@ class NoticeTest(unittest.TestCase):
         self.assertNotIn("올려서", notice.save(self.workspace)["text"])
         self.write("expenses.json", [{"item": "1차", "total_amount": 10000, "targets": ["민수", "지연", "총무"]}])
         text = notice.save(self.workspace)["text"]
-        self.assertIn("합계 10,002원", text)
+        self.assertIn("\n낼 돈 합계 10,002원\n", text)
+        self.assertIn("<td>낼 돈 합계</td><td>10,002원</td>", self.file.read_text(encoding="utf-8"))
         self.assertIn("올려서", text)
         self.assertNotIn("영희", text)
 

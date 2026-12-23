@@ -77,7 +77,7 @@ class SettlementTest(unittest.TestCase):
                 return table(folder)
             self.assertEqual(table(folder), {"state": "no_meeting"})
             waiting = write("meeting.json", json.dumps(MEETING))
-            self.assertEqual((waiting["state"], waiting["participants"]), ("no_expenses", NAMES))
+            self.assertEqual((waiting["state"], waiting["organizer"], waiting["participants"]), ("no_expenses", "총무", NAMES))
             ready = write("expenses.json", json.dumps([expense()]))
             self.assertEqual((ready["state"], ready["totals"]["to_collect"]), ("ready", 6668))
             self.assertEqual(ready["settlement"], settle(MEETING, [expense()]))
