@@ -81,6 +81,8 @@ function resetPinBox() {
   $("organizer-pin-value").textContent = "****";
   $("toggle-pin-btn").textContent = "보기";
   $("copy-pin-msg").textContent = "";
+  $("organizer-code-value").textContent = "";
+  $("copy-code-msg").textContent = "";
 }
 
 function copyPinFallback(text) {
@@ -122,6 +124,27 @@ $("copy-pin-btn").addEventListener("click", async () => {
     : "보기 버튼을 눌러 직접 복사해 주세요.";
 });
 
+$("copy-code-btn").addEventListener("click", async () => {
+  const code = $("organizer-code-value").textContent;
+  if (!code) return;
+  let copied = false;
+  // HTTP(S3) 주소에서는 navigator.clipboard가 막히므로 실패하면 execCommand로 되돌립니다.
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(code);
+      copied = true;
+    } catch (_) {
+      copied = false;
+    }
+  }
+  if (!copied) {
+    copied = copyPinFallback(code);
+  }
+  $("copy-code-msg").textContent = copied
+    ? "모임 코드를 복사했습니다."
+    : "모임 코드를 직접 선택해서 복사해 주세요.";
+});
+
 function renderMeeting(m) {
   $("join-title").textContent = m.title;
   $("join-organizer").textContent = m.organizer;
@@ -156,6 +179,10 @@ function renderMine(code) {
     currentPin = mine.pin;
     $("organizer-pin-box").hidden = false;
     $("copy-pin-msg").textContent = "";
+    if ($("organizer-code-value").textContent !== code) {
+      $("copy-code-msg").textContent = "";
+    }
+    $("organizer-code-value").textContent = code;
   } else {
     resetPinBox();
   }

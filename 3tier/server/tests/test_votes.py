@@ -312,6 +312,106 @@ class TimeVoteTestCase(unittest.TestCase):
         self.assertEqual(body["expenses"], [])
         self.assertEqual(body["member_summary"], [])
 
+    # ---- 총무 전용: 후보 시간·장소 수정과 삭제 ----
+    def _add_candidates(self):
+        slot = self.client.post(
+            f"/api/meetings/{self.code}/time-slots",
+            json={"participant_token": self.minsu_token, "slot_label": "2026-12-26 18:00"},
+        )
+        place = self.client.post(
+            f"/api/meetings/{self.code}/places",
+            json={"participant_token": self.minsu_token, "place_name": "대연동 OO삼겹살"},
+        )
+        self.assertEqual(slot.status_code, 201)
+        self.assertEqual(place.status_code, 201)
+        return slot.get_json()["id"], place.get_json()["id"]
+
+    def _wrong_pin(self):
+        return "0000" if self.pin != "0000" else "9999"
+
+    def test_edit_delete_candidates_wrong_pin_403(self):
+        slot_id, place_id = self._add_candidates()
+        headers = {"X-Meeting-Pin": self._wrong_pin()}
+        base = f"/api/meetings/{self.code}"
+        calls = [
+            self.client.patch(f"{base}/time-slots/{slot_id}", headers=headers, json={"slot_label": "2026-12-27 19:00"}),
+            self.client.delete(f"{base}/time-slots/{slot_id}", headers=headers),
+            self.client.patch(f"{base}/places/{place_id}", headers=headers, json={"place_name": "다른 식당"}),
+            self.client.delete(f"{base}/places/{place_id}", headers=headers),
+        ]
+        for res in calls:
+            self.assertEqual(res.status_code, 403)
+
+        # 후보는 그대로 남아 있다
+        meeting = self.client.get(base).get_json()
+        self.assertEqual(len(meeting["time_slots"]), 1)
+        self.assertEqual(len(meeting["places"]), 1)
+
+    def test_edit_delete_candidates_after_confirm_409(self):
+        slot_id, place_id = self._add_candidates()
+        base = f"/api/meetings/{self.code}"
+        headers = {"X-Meeting-Pin": self.pin}
+        conf = self.client.post(
+            f"{base}/confirm",
+            headers=headers,
+            json={"confirmed_time": "2026-12-26 18:00", "confirmed_place": "대연동 OO삼겹살"},
+        )
+        self.assertEqual(conf.status_code, 200)
+
+        calls = [
+            self.client.patch(f"{base}/time-slots/{slot_id}", headers=headers, json={"slot_label": "2026-12-27 19:00"}),
+            self.client.delete(f"{base}/time-slots/{slot_id}", headers=headers),
+            self.client.patch(f"{base}/places/{place_id}", headers=headers, json={"place_name": "다른 식당"}),
+            self.client.delete(f"{base}/places/{place_id}", headers=headers),
+        ]
+        for res in calls:
+            self.assertEqual(res.status_code, 409)
+
+    def test_edit_delete_candidates_success(self):
+        slot_id, place_id = self._add_candidates()
+        base = f"/api/meetings/{self.code}"
+        headers = {"X-Meeting-Pin": self.pin}
+
+        # 투표를 하나 남겨 두고, 삭제하면 투표도 함께 사라지는지 본다
+        vote = self.client.put(
+            f"{base}/votes",
+            json={"participant_token": self.minsu_token, "votes": [{"slot_id": slot_id, "available": True}]},
+        )
+        self.assertEqual(vote.status_code, 200)
+        pv = self.client.put(
+            f"{base}/place-votes",
+            json={"participant_token": self.minsu_token, "place_id": place_id, "voted": True},
+        )
+        self.assertEqual(pv.status_code, 200)
+
+        # 수정
+        res = self.client.patch(f"{base}/time-slots/{slot_id}", headers=headers, json={"slot_label": "2026-12-27 19:00"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.get_json(), {"id": slot_id, "slot_label": "2026-12-27 19:00"})
+        res = self.client.patch(f"{base}/places/{place_id}", headers=headers, json={"place_name": "다른 식당"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.get_json(), {"id": place_id, "place_name": "다른 식당"})
+
+        meeting = self.client.get(base).get_json()
+        self.assertEqual(meeting["time_slots"][0]["slot_label"], "2026-12-27 19:00")
+        self.assertEqual(meeting["places"][0]["place_name"], "다른 식당")
+        self.assertEqual(meeting["time_slots"][0]["available_names"], ["민수"])
+
+        # 빈 값은 400, 없는 후보는 404
+        empty = self.client.patch(f"{base}/places/{place_id}", headers=headers, json={"place_name": "  "})
+        self.assertEqual(empty.status_code, 400)
+        missing = self.client.delete(f"{base}/time-slots/9999", headers=headers)
+        self.assertEqual(missing.status_code, 404)
+
+        # 삭제
+        res = self.client.delete(f"{base}/time-slots/{slot_id}", headers=headers)
+        self.assertEqual(res.status_code, 200)
+        res = self.client.delete(f"{base}/places/{place_id}", headers=headers)
+        self.assertEqual(res.status_code, 200)
+        meeting = self.client.get(base).get_json()
+        self.assertEqual(meeting["time_slots"], [])
+        self.assertEqual(meeting["places"], [])
+
 
 if __name__ == "__main__":
     unittest.main()
