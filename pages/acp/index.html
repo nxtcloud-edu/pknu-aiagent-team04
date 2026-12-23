@@ -224,9 +224,11 @@
     <li>코드를 내려받습니다.
       <pre><code>git clone https://github.com/nxtcloud-edu/pknu-aiagent-team04.git
 cd pknu-aiagent-team04/acp</code></pre></li>
-    <li>nice_meet 웹 없이 먼저 써 보려면 예시 모임을 넣습니다.
-      <pre><code>cp ../contract/meeting-export.json workspace/meeting.json</code></pre>
-      nice_meet 웹을 쓴다면 이 단계는 건너뛰고, 앱을 켠 뒤 "모임 불러오기"를 누릅니다.</li>
+    <li>배포한 nice_meet 웹과 이어 쓰려면 서버 주소를 적습니다. 처음 한 번만 하면 됩니다.
+      <pre><code>echo "NICE_MEET_API=http://3.86.116.43" &gt;&gt; .env</code></pre>
+      앱을 켜고 연결한 뒤 "모임 불러오기"를 누릅니다. 주소를 적지 않으면 내 PC에서 켠 서버를 찾습니다.</li>
+    <li>nice_meet 웹 없이 먼저 써 보려면 2번 대신 예시 모임을 넣습니다.
+      <pre><code>cp ../contract/meeting-export.json workspace/meeting.json</code></pre></li>
     <li>앱을 켭니다. 브라우저에서 <code>http://127.0.0.1:8765</code>가 열립니다.
       <pre><code>python dashboard.py</code></pre></li>
     <li>오른쪽 위 <b>설정</b>을 엽니다. claude 카드에서 <b>로그인</b>을 누르고, 로그인한 뒤 나온 코드를 붙여 넣어 <b>보내기</b>를 누릅니다. 그다음 <b>연결</b>을 누릅니다. 이미 로그인되어 있으면 <b>연결</b>만 누릅니다. "설치 안 됨"이 나오면 카드에 나온 프로그램을 설치하고 앱을 다시 켭니다.</li>
