@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>nice_meet</title>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -50,153 +51,157 @@
     <section id="view-join" hidden>
       <h2 id="join-title"></h2>
       <p>총무: <span id="join-organizer"></span></p>
-      <h3>참여자</h3>
-      <ul id="participants"></ul>
+      <div class="meet-layout">
+        <div class="meet-side">
+          <h3>참여자</h3>
+          <ul id="participants"></ul>
 
-      <form id="join-form">
-        <label>내 닉네임
-          <input id="nickname" maxlength="30" required>
-        </label>
-        <button type="submit">참여하기</button>
-      </form>
-      <p id="me" hidden>참여 중: <strong id="me-name"></strong></p>
-      <div id="organizer-pin-box" class="slot-card" hidden>
-        <div class="slot-header">
-          <span>총무 PIN: <strong id="organizer-pin-value">****</strong></span>
-          <div class="vote-buttons">
-            <button id="toggle-pin-btn" type="button" class="vote-btn">보기</button>
-            <button id="copy-pin-btn" type="button" class="vote-btn">PIN 복사</button>
-          </div>
-        </div>
-        <span id="copy-pin-msg" class="muted"></span>
-      </div>
-      <p id="join-error" class="error" role="alert"></p>
-
-      <p id="confirmed-time-banner" class="confirmed-banner" hidden></p>
-
-      <details id="export-details" class="confirm-details" hidden>
-        <summary class="confirm-summary">총무 비서용 결과 내보내기</summary>
-        <div id="export-section" class="slot-form">
-          <label>총무 PIN (4자리)
-            <input id="export-pin" type="password" inputmode="numeric" maxlength="4" placeholder="4자리 숫자">
-          </label>
-          <div class="export-buttons">
-            <button id="copy-export-btn" type="button">결과 JSON 복사</button>
-            <button id="download-export-btn" type="button">JSON 파일 다운로드</button>
-          </div>
-          <span id="export-msg" class="muted"></span>
-          <p id="export-error" class="error" role="alert"></p>
-          <textarea id="export-preview" readonly rows="8" hidden></textarea>
-        </div>
-      </details>
-
-      <div id="settlement-section" hidden>
-        <h3>정산 현황</h3>
-        <p id="settlement-received-at" class="muted"></p>
-
-        <div id="settlement-account-box" class="slot-card">
-          <strong>입금 계좌</strong>
-          <div id="settlement-account-row" class="account-row">
-            <span id="settlement-account-text"></span>
-            <button id="copy-account-btn" type="button" hidden>계좌번호 복사</button>
-          </div>
-          <span id="copy-account-msg" class="muted"></span>
-        </div>
-
-        <div class="slot-form">
-          <h4>내 정산 보기</h4>
-          <label>내 이름 선택
-            <select id="settlement-name-select"></select>
-          </label>
-          <div id="my-settlement-card" class="slot-card" hidden>
+          <form id="join-form">
+            <label>내 닉네임
+              <input id="nickname" maxlength="30" required>
+            </label>
+            <button type="submit">참여하기</button>
+          </form>
+          <p id="me" hidden>참여 중: <strong id="me-name"></strong></p>
+          <div id="organizer-pin-box" class="slot-card" hidden>
             <div class="slot-header">
-              <strong id="my-settlement-amount" class="settlement-amount"></strong>
-              <span id="my-settlement-status" class="badge"></span>
+              <span>총무 PIN: <strong id="organizer-pin-value">****</strong></span>
+              <div class="vote-buttons">
+                <button id="toggle-pin-btn" type="button" class="vote-btn">보기</button>
+                <button id="copy-pin-btn" type="button" class="vote-btn">PIN 복사</button>
+              </div>
             </div>
-            <ul id="my-settlement-items" class="settlement-items"></ul>
+            <span id="copy-pin-msg" class="muted"></span>
           </div>
-          <p id="settlement-error" class="error" role="alert"></p>
+          <p id="join-error" class="error" role="alert"></p>
+
+          <details id="export-details" class="confirm-details" hidden>
+            <summary class="confirm-summary">총무 비서용 결과 내보내기</summary>
+            <div id="export-section" class="slot-form">
+              <label>총무 PIN (4자리)
+                <input id="export-pin" type="password" inputmode="numeric" maxlength="4" placeholder="4자리 숫자">
+              </label>
+              <div class="export-buttons">
+                <button id="copy-export-btn" type="button">결과 JSON 복사</button>
+                <button id="download-export-btn" type="button">JSON 파일 다운로드</button>
+              </div>
+              <span id="export-msg" class="muted"></span>
+              <p id="export-error" class="error" role="alert"></p>
+              <textarea id="export-preview" readonly rows="8" hidden></textarea>
+            </div>
+          </details>
+
+          <div id="confirm-section" hidden>
+            <details id="confirm-details" class="confirm-details">
+              <summary class="confirm-summary">시간·장소 최종 확정 (총무)</summary>
+              <p id="confirm-empty-hint" class="muted" hidden>먼저 시간 후보와 장소 후보를 1개 이상 등록해 주세요.</p>
+              <form id="confirm-form" class="slot-form">
+                <label>확정 시간
+                  <select id="confirm-time" required></select>
+                </label>
+                <label>확정 장소
+                  <select id="confirm-place" required></select>
+                </label>
+                <label>총무 PIN (4자리)
+                  <input id="confirm-pin" type="password" inputmode="numeric" maxlength="4" required placeholder="4자리 숫자">
+                </label>
+                <button id="confirm-submit" type="submit">최종 확정하기</button>
+                <p id="confirm-error" class="error" role="alert"></p>
+              </form>
+            </details>
+          </div>
+
+          <details id="admin-settlement-details" class="confirm-details">
+            <summary class="confirm-summary">총무 관리 (계좌번호 · 입금 체크)</summary>
+            <div class="slot-form">
+              <label>총무 PIN (4자리)
+                <input id="admin-pin" type="password" inputmode="numeric" maxlength="4" placeholder="4자리 숫자">
+              </label>
+              <form id="admin-account-form">
+                <label>입금 계좌번호
+                  <input id="admin-bank-account" maxlength="100" required placeholder="예: 카카오뱅크 3333-01-1234567">
+                </label>
+                <button type="submit">계좌번호 저장</button>
+                <span id="admin-account-msg" class="muted"></span>
+              </form>
+              <h4>입금 체크</h4>
+              <p id="admin-payments-empty" class="muted">정산이 등록되면 입금 체크를 할 수 있습니다.</p>
+              <ul id="admin-payments-list" class="slot-list"></ul>
+              <p id="admin-error" class="error" role="alert"></p>
+            </div>
+          </details>
         </div>
 
-        <h4>전체 정산 현황</h4>
-        <p id="settlement-progress" class="muted"></p>
-        <ul id="settlement-members-list" class="slot-list"></ul>
-      </div>
+        <div class="meet-main">
+          <p id="confirmed-time-banner" class="confirmed-banner" hidden></p>
 
-      <details id="vote-results-details" class="confirm-details" open>
-        <summary id="vote-results-summary" class="confirm-summary" hidden>이전 시간·장소 투표 결과 보기</summary>
-        <div id="time-vote-section">
-        <h3>시간 투표</h3>
+          <div id="settlement-section" hidden>
+            <h3>정산 현황</h3>
+            <p id="settlement-received-at" class="muted"></p>
 
-        <form id="add-slot-form" class="slot-form" hidden>
-          <div class="slot-inputs">
-            <label>날짜
-              <input id="slot-date" type="date" required>
-            </label>
-            <label>시간
-              <input id="slot-time" type="time" required>
-            </label>
+            <div id="settlement-account-box" class="slot-card">
+              <strong>입금 계좌</strong>
+              <div id="settlement-account-row" class="account-row">
+                <span id="settlement-account-text"></span>
+                <button id="copy-account-btn" type="button" hidden>계좌번호 복사</button>
+              </div>
+              <span id="copy-account-msg" class="muted"></span>
+            </div>
+
+            <div class="slot-form">
+              <h4>내 정산 보기</h4>
+              <label>내 이름 선택
+                <select id="settlement-name-select"></select>
+              </label>
+              <div id="my-settlement-card" class="slot-card" hidden>
+                <div class="slot-header">
+                  <strong id="my-settlement-amount" class="settlement-amount"></strong>
+                  <span id="my-settlement-status" class="badge"></span>
+                </div>
+                <ul id="my-settlement-items" class="settlement-items"></ul>
+              </div>
+              <p id="settlement-error" class="error" role="alert"></p>
+            </div>
+
+            <h4>전체 정산 현황</h4>
+            <p id="settlement-progress" class="muted"></p>
+            <ul id="settlement-members-list" class="slot-list"></ul>
           </div>
-          <button type="submit">후보 시간 추가</button>
-        </form>
 
-        <p id="vote-hint" class="muted" hidden></p>
-        <p id="vote-error" class="error" role="alert"></p>
-        <ul id="time-slots-list" class="slot-list"></ul>
-      </div>
+          <details id="vote-results-details" class="confirm-details" open>
+            <summary id="vote-results-summary" class="confirm-summary" hidden>이전 시간·장소 투표 결과 보기</summary>
+            <div id="time-vote-section">
+              <h3>시간 투표</h3>
+              <form id="add-slot-form" class="slot-form" hidden>
+                <div class="slot-inputs">
+                  <label>날짜
+                    <input id="slot-date" type="date" required>
+                  </label>
+                  <label>시간
+                    <input id="slot-time" type="time" required>
+                  </label>
+                </div>
+                <button type="submit">후보 시간 추가</button>
+              </form>
+              <p id="vote-hint" class="muted" hidden></p>
+              <p id="vote-error" class="error" role="alert"></p>
+              <ul id="time-slots-list" class="slot-list"></ul>
+            </div>
 
-      <div id="place-vote-section">
-        <h3>장소 투표</h3>
-        <form id="add-place-form" class="slot-form" hidden>
-          <label>후보 장소
-            <input id="place-name" maxlength="100" required placeholder="예: 대연동 OO삼겹살">
-          </label>
-          <button type="submit">후보 장소 추가</button>
-        </form>
-        <p id="place-error" class="error" role="alert"></p>
-        <ul id="places-list" class="slot-list"></ul>
-      </div>
-      </details>
-
-      <div id="confirm-section" hidden>
-        <details id="confirm-details" class="confirm-details">
-          <summary class="confirm-summary">시간·장소 최종 확정 (총무)</summary>
-          <p id="confirm-empty-hint" class="muted" hidden>먼저 시간 후보와 장소 후보를 1개 이상 등록해 주세요.</p>
-          <form id="confirm-form" class="slot-form">
-            <label>확정 시간
-              <select id="confirm-time" required></select>
-            </label>
-            <label>확정 장소
-              <select id="confirm-place" required></select>
-            </label>
-            <label>총무 PIN (4자리)
-              <input id="confirm-pin" type="password" inputmode="numeric" maxlength="4" required placeholder="4자리 숫자">
-            </label>
-            <button id="confirm-submit" type="submit">최종 확정하기</button>
-            <p id="confirm-error" class="error" role="alert"></p>
-          </form>
-        </details>
-      </div>
-
-      <details id="admin-settlement-details" class="confirm-details">
-        <summary class="confirm-summary">총무 관리 (계좌번호 · 입금 체크)</summary>
-        <div class="slot-form">
-          <label>총무 PIN (4자리)
-            <input id="admin-pin" type="password" inputmode="numeric" maxlength="4" placeholder="4자리 숫자">
-          </label>
-          <form id="admin-account-form">
-            <label>입금 계좌번호
-              <input id="admin-bank-account" maxlength="100" required placeholder="예: 카카오뱅크 3333-01-1234567">
-            </label>
-            <button type="submit">계좌번호 저장</button>
-            <span id="admin-account-msg" class="muted"></span>
-          </form>
-          <h4>입금 체크</h4>
-          <p id="admin-payments-empty" class="muted">정산이 등록되면 입금 체크를 할 수 있습니다.</p>
-          <ul id="admin-payments-list" class="slot-list"></ul>
-          <p id="admin-error" class="error" role="alert"></p>
+            <div id="place-vote-section">
+              <h3>장소 투표</h3>
+              <form id="add-place-form" class="slot-form" hidden>
+                <label>후보 장소
+                  <input id="place-name" maxlength="100" required placeholder="예: 대연동 OO삼겹살">
+                </label>
+                <button type="submit">후보 장소 추가</button>
+              </form>
+              <p id="place-error" class="error" role="alert"></p>
+              <ul id="places-list" class="slot-list"></ul>
+            </div>
+          </details>
         </div>
-      </details>
+      </div>
     </section>
   </main>
   <script type="module" src="js/meeting.js"></script>
