@@ -28,12 +28,12 @@
 
 **총무 비서**
 
-- [ ] "모임 불러오기" 버튼으로 확정한 모임 가져오기
-- [ ] 말로 지출과 예외 인원 넣기
-- [ ] Python으로 정산하고 검증하기
-- [ ] 공지문 `notice.html` 만들기
-- [ ] "nice_meet 웹으로 보내기" 버튼으로 정산 결과 자동 전송하기
-- [ ] 채팅으로 입금 상태 바꾸기
+- [x] "모임 불러오기" 버튼으로 확정한 모임 가져오기
+- [x] 말로 지출과 예외 인원 넣기
+- [x] Python으로 정산하고 검증하기
+- [x] 공지문 `notice.html` 만들기
+- [x] "nice_meet 웹으로 보내기" 버튼으로 정산 결과 자동 전송하기
+- [x] 채팅으로 입금 상태 바꾸기
 
 ## 두 서비스가 이어지는 방법
 
@@ -114,7 +114,8 @@ nice_meet (저장소 pknu-aiagent-team04)
 │  │  ├─ __init__.py                      폴더 표시 파일
 │  │  ├─ settlement.py                    정산 계산
 │  │  ├─ notice.py                        공지문 만들기
-│  │  └─ web_link.py                      모임 불러오기와 정산 보내기 (만들 예정)
+│  │  ├─ payments.py                      채팅으로 말한 입금 상태 검사
+│  │  └─ web_link.py                      모임 불러오기, 정산과 입금 상태 보내기
 │  ├─ dashboard.py                        앱 서버. 이 파일로 실행합니다
 │  ├─ app/
 │  │  └─ static/                          앱 화면 (index.html, style.css, app.js)
@@ -125,14 +126,12 @@ nice_meet (저장소 pknu-aiagent-team04)
 │  ├─ engines/                            엔진 연결 (Claude 등). 안전 설정은 바꾸지 않습니다
 │  ├─ conversations.py                    대화 기록 저장
 │  ├─ custom_loader.py                    custom/ 폴더 읽기
-│  ├─ chat.py                             터미널 대화 예제
 │  ├─ login.py                            터미널 로그인
 │  ├─ tests/                              가짜 엔진으로 도는 테스트
 │  ├─ workspace/                          엔진이 일하는 폴더. 안의 파일은 올리지 않습니다
 │  ├─ README.md                           앱 설명: 준비, 로그인, 구조, API
 │  ├─ AGENTS.md                           앱을 고치는 코딩 에이전트용 안내
 │  ├─ CLAUDE.md                           AGENTS.md를 읽게 하는 파일
-│  ├─ 만들_곳.md                          바꾸거나 더할 수 있는 곳
 │  ├─ GOTCHAS.md                          예제를 만들며 겪은 문제와 해결
 │  └─ .gitignore                          앱에서 올리지 않을 파일
 │
@@ -190,7 +189,7 @@ python dashboard.py
 
 브라우저에서 `http://127.0.0.1:8765`가 열립니다. 오른쪽 위 "설정"을 열고 claude 카드에서 "로그인"을 누르고 화면에 나온 코드를 넣은 뒤 "연결"을 누릅니다. 끝낼 때는 Ctrl+C를 누릅니다.
 
-쓴 돈을 채팅으로 말하면 옆에 정산표가 나오고, "공지문 보기"로 채팅방에 올릴 글을 복사합니다. 모임 불러오기 버튼은 아직 없어서, `contract/meeting-export.json`을 `acp/workspace/meeting.json`으로 복사해 씁니다.
+"모임 불러오기"를 누르고 nice_meet 웹의 모임 코드와 총무 PIN을 넣으면 참여자 명단을 가져옵니다(웹 서버가 켜져 있어야 합니다). 쓴 돈을 채팅으로 말하면 옆에 정산표가 나오고, "공지문 보기"로 채팅방에 올릴 글을 복사합니다.
 
 ## 팀
 

@@ -194,6 +194,7 @@ export async function loadSettlement(meeting, mine) {
   currentOrganizer = meeting.organizer;
   currentParticipants = meeting.participants || [];
   currentMine = mine;
+  renderAdmin(meeting, mine);
 
   const defaultName =
     (mine && mine.nickname) ||

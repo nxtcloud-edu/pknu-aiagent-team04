@@ -149,12 +149,33 @@ details.msg summary { cursor: pointer; }
 .receipt-row.total { font-weight: bold; font-size: 16px; }
 
 .receipt-button { display: block; width: 100%; margin-top: 16px; font-family: var(--font); }
+.receipt-button + .receipt-button { margin-top: 8px; }
+
+/* 모임 불러오기 */
+.load-button { display: block; width: 100%; margin-bottom: 12px; background: var(--surface); }
+.meeting-form { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.meeting-form label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.meeting-form input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+                      background: var(--sunken); color: var(--text); }
+.meeting-form input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+#meeting-confirm, #meeting-result, .sending-result { margin-top: 8px; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; outline: none; }
+
+/* 웹으로 보내기 전 확인 카드 */
+.sending-card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+.sending-card h3 { margin: 0 0 4px; }
 
 /* 공지문 창 */
 .notice { width: min(560px, calc(100vw - 32px)); }
 .notice textarea { width: 100%; margin-top: 6px; resize: vertical; font: inherit; font-size: 13.5px; line-height: 1.6; padding: 10px;
                    border: 1px solid var(--line); border-radius: 8px; background: var(--sunken); color: var(--text); }
 .notice iframe { width: 100%; height: 360px; margin-top: 6px; border: 1px solid var(--line); border-radius: 8px; }
+
+/* 입금 상태 확인 카드 */
+.payments { margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: var(--radius); font-size: 14px;
+            max-height: 45vh; overflow-y: auto; }
+.payments input { width: 150px; font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px;
+                  background: var(--sunken); color: var(--text); }
+.payments input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 
 /* 연결하라는 안내 */
 .connect-hint { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px;

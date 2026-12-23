@@ -1,5 +1,5 @@
 // 모임 만들기와 닉네임 참여 화면. 주소가 #/meet/<코드>이면 참여 화면, 아니면 만들기 화면입니다.
-import { initAdmin, renderAdmin } from "./admin.js";
+import { initAdmin } from "./admin.js";
 import { createMeeting, getMeeting, joinMeeting } from "./api.js";
 import { initSettlement, loadSettlement, resetSettlementState } from "./settlement.js";
 import { initTimeVote, renderTimeVote, resetVoteState } from "./vote.js";
@@ -173,7 +173,6 @@ async function openMeeting(code) {
     renderMeeting(meeting);
     const mine = renderMine(code);
     renderTimeVote(meeting, mine);
-    renderAdmin(meeting, mine);
     await loadSettlement(meeting, mine);
     show("view-join");
   } catch (err) {

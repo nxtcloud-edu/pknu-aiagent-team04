@@ -256,13 +256,21 @@ function receiptRow(name, amount, className) {
   return row;
 }
 
+// 사람마다 낼 돈. 총무는 보내지 않으므로 흐리게 보인다.
+function dueRows(settlement) {
+  return settlement.member_summary.map((m) => {
+    const organizer = m.name === settlement.organizer;
+    return receiptRow(organizer ? `${m.name} (보내지 않음)` : m.name, won(m.total_due), organizer ? "muted" : "");
+  });
+}
+
 // 금액은 서버가 계산한 것을 그대로 보인다. 화면에서 계산하지 않는다.
 function renderSettlement(data) {
   const box = $("receipt");
   box.innerHTML = "";
-  $("open-notice").hidden = data.state !== "ready";
+  $("open-notice").hidden = $("open-sending").hidden = data.state !== "ready";
   if (data.state === "no_meeting") {
-    box.append(el("p", "receipt-note", "모임 정보가 없습니다. 모임을 불러오면 정산할 수 있습니다."));
+    box.append(el("p", "receipt-note", "모임 정보가 없습니다. \"모임 불러오기\"를 누르세요."));
     return;
   }
   if (data.state === "no_expenses") {
@@ -283,15 +291,147 @@ function renderSettlement(data) {
                  el("p", "receipt-note", `${e.targets.join(", ")} · ${e.targets.length}명 · 1인당 ${won(e.per_person_amount)}`));
   }
   const dues = el("div", "receipt-part");
-  dues.append(el("h3", "", "낼 돈"));
-  for (const m of s.member_summary) {
-    const organizer = m.name === s.organizer;
-    dues.append(receiptRow(organizer ? `${m.name} (보내지 않음)` : m.name, won(m.total_due), organizer ? "muted" : ""));
-  }
+  dues.append(el("h3", "", "낼 돈"), ...dueRows(s));
   const total = el("div", "receipt-part");
   total.append(receiptRow("합계", won(data.totals.charged)), receiptRow("총무가 받을 돈", won(data.totals.to_collect), "total"));
   box.append(spent, dues, total);
 }
+
+// ---- 모임 불러오기 ----
+
+// 창 안의 세 칸 가운데 하나만 보인다: meeting-form(입력), meeting-confirm(바꿀지 묻기), meeting-result(불러온 모임)
+function showMeetingPart(id) {
+  for (const part of ["meeting-form", "meeting-confirm", "meeting-result"]) $(part).hidden = part !== id;
+}
+
+function openMeeting() {
+  $("meeting-pin").value = "";
+  $("meeting-error").textContent = "";
+  showMeetingPart("meeting-form");
+  $("meeting").showModal();
+  $("meeting-code").focus();
+}
+
+async function loadMeeting(replace) {
+  const buttons = [$("meeting-submit"), $("meeting-replace"), $("meeting-keep")];
+  if (buttons[0].disabled) return;   // 불러오는 중에 또 누르면 넘긴다
+  for (const b of buttons) b.disabled = true;
+  $("meeting-submit").textContent = "불러오는 중…";
+  $("meeting-error").textContent = "";
+  try {
+    const data = await api("POST", "/api/meeting",
+                           { code: $("meeting-code").value.trim(), pin: $("meeting-pin").value.trim(), replace });
+    if (!$("meeting").open && data.state === "confirm") return;   // 기다리는 사이에 창을 닫았다
+    if (data.state === "confirm") askReplace(data);
+    else showMeeting(data);
+  } catch (e) {
+    showMeetingPart("meeting-form");
+    $("meeting-error").textContent = e.message;
+    $("meeting-pin").value = "";
+    $("meeting-pin").focus();
+  } finally {
+    for (const b of buttons) b.disabled = false;
+    $("meeting-submit").textContent = "불러오기";
+    if (!$("meeting-confirm").hidden) $("meeting-replace").focus();
+  }
+}
+
+function askReplace(data) {
+  const current = data.current ? `지금은 "${data.current}" 모임입니다. ` : "";
+  const kept = data.expenses ? "적어 둔 지출은 지우지 않고 따로 보관하고, " : "";
+  $("meeting-question").textContent = `${current}"${data.title}" 모임으로 바꿀까요? ${kept}대화를 새로 시작합니다.`;
+  showMeetingPart("meeting-confirm");
+}
+
+function showMeeting(data) {
+  const m = data.meeting;
+  const box = $("meeting-result");
+  $("meeting-pin").value = "";
+  box.replaceChildren(el("h3", "", m.title), el("p", "", `${m.confirmed_time} · ${m.confirmed_place}`),
+                      el("p", "", `참여자 ${m.participants.length}명: ${m.participants.join(", ")}`),
+                      el("p", "", `총무: ${m.organizer}`));
+  if (data.archived) box.append(el("p", "muted small", `앞 모임의 지출은 workspace/${data.archived}에 보관했습니다.`));
+  box.append(el("p", "muted small", (data.changed ? "대화를 새로 시작했습니다. " : "") + "이제 쓴 돈을 채팅으로 말하세요."));
+  showMeetingPart("meeting-result");
+  box.focus();
+  loadSettlement().catch(showError);
+}
+
+$("open-meeting").onclick = openMeeting;
+$("meeting-form").onsubmit = (event) => { event.preventDefault(); loadMeeting(false); };
+$("meeting-replace").onclick = () => loadMeeting(true);
+$("meeting-keep").onclick = () => $("meeting").close();
+$("close-meeting").onclick = () => $("meeting").close();
+$("meeting").addEventListener("close", () => {   // PIN을 화면에 남기지 않는다. 닫힘 사건은 늦게 올 수 있어, 다시 연 창이면 넘긴다
+  if (!$("meeting").open) $("meeting-pin").value = "";
+});
+$("meeting").addEventListener("click", (event) => {
+  if (event.target === $("meeting")) $("meeting").close();
+});
+
+// ---- 정산을 웹으로 보내기 ----
+
+let checked = null;   // 확인 카드에 보인 정산. 보낼 때 함께 보내, 그 사이에 바뀌었으면 서버가 멈춘다
+
+// 지금 정산으로 확인 카드를 채운다. 보낼 정산이 없으면 카드를 숨기고 false를 돌려준다.
+async function fillSending() {
+  const data = await api("GET", "/api/settlement");
+  renderSettlement(data);
+  const ready = data.state === "ready";
+  checked = ready ? data.settlement : null;
+  $("sending-form").hidden = !ready;
+  if (ready) {
+    $("sending-card").replaceChildren(el("h3", "", checked.title || ""), ...dueRows(checked),
+                                      receiptRow("총무가 받을 돈", won(data.totals.to_collect), "total"));
+  }
+  return ready;
+}
+
+async function openSending() {
+  if (!$("sending-submit").disabled) {   // 보내는 중에 다시 열면 그대로 보인다
+    $("sending-pin").value = "";
+    $("sending-error").textContent = "";
+    $("sending-result").hidden = true;
+    if (!await fillSending()) return;
+  }
+  if (!$("sending").open) $("sending").showModal();
+  $("sending-pin").focus();
+}
+
+async function sendSettlement() {
+  if ($("sending-submit").disabled) return;   // 보내는 중에 또 누르면 넘긴다
+  $("sending-submit").disabled = true;
+  $("sending-submit").textContent = "보내는 중…";
+  $("sending-error").textContent = "";
+  try {
+    const sent = await api("POST", "/api/settlement/send", { pin: $("sending-pin").value.trim(), settlement: checked });
+    $("sending-form").hidden = true;
+    $("sending-result").replaceChildren(el("h3", "", "웹으로 보냈습니다."),
+      el("p", "", `참여자는 nice_meet 웹의 "${sent.title || "모임"}" 화면에 있는 "내 정산 보기"에서 낼 돈을 확인할 수 있습니다.`));
+    $("sending-result").hidden = false;
+    $("sending-result").focus();
+    if (!$("sending").open) add("note", "플랫폼 · 정산을 nice_meet 웹으로 보냈습니다.");
+  } catch (e) {
+    $("sending-error").textContent = e.message;
+    if (!$("sending").open) add("note error", `웹으로 보내지 못했습니다. ${e.message}`);
+    await fillSending().catch(() => {});   // 정산이 바뀌었으면 새 금액을 보인다
+  } finally {
+    $("sending-pin").value = "";
+    $("sending-submit").disabled = false;
+    $("sending-submit").textContent = "보내기";
+    if (!$("sending-form").hidden) $("sending-pin").focus();
+  }
+}
+
+$("open-sending").onclick = () => openSending().catch(showError);
+$("sending-form").onsubmit = (event) => { event.preventDefault(); sendSettlement(); };
+$("close-sending").onclick = () => $("sending").close();
+$("sending").addEventListener("close", () => {   // PIN을 화면에 남기지 않는다
+  if (!$("sending").open) $("sending-pin").value = "";
+});
+$("sending").addEventListener("click", (event) => {
+  if (event.target === $("sending")) $("sending").close();
+});
 
 // ---- 공지문 ----
 
@@ -329,6 +469,50 @@ $("close-notice").onclick = () => $("notice").close();
 $("notice").addEventListener("click", (event) => {
   if (event.target === $("notice")) $("notice").close();
 });
+
+// ---- 입금 상태 확인 카드 ----
+
+let checkedPayments = null;   // 카드에 보인 내용. 바꿀 때 함께 보내, 그 사이에 달라졌으면 서버가 멈춘다
+
+async function loadPayments() {
+  const data = await api("GET", "/api/payments");
+  const ready = data.state === "ready";
+  if (JSON.stringify(data) !== JSON.stringify(checkedPayments)) {   // 다른 내용이면 앞에서 넣던 것을 지운다
+    $("payments-pin").value = "";
+    $("payments-error").textContent = "";
+  }
+  checkedPayments = data;
+  $("payments").hidden = data.state === "none";
+  $("payments-title").textContent = ready ? `입금 상태를 바꿀까요? · ${data.title || "모임"}` : "입금 상태를 바꿀 수 없습니다";
+  $("payments-list").replaceChildren(...(ready ? data.changes.map((c) => receiptRow(c.name, c.paid ? "입금 완료" : "미입금"))
+                                               : [el("p", "", data.message || "")]));
+  for (const id of ["payments-help", "payments-pin", "payments-submit"]) $(id).hidden = !ready;
+  scrollDown();
+}
+
+async function askPayments(method, body) {
+  const buttons = [$("payments-submit"), $("payments-cancel")];
+  if (buttons[0].disabled) return;   // 보내는 중에 또 누르면 넘긴다
+  for (const b of buttons) b.disabled = true;
+  $("payments-error").textContent = "";
+  let message = "";
+  try {
+    await api(method, "/api/payments", body);
+  } catch (e) {
+    message = e.message;
+  }
+  $("payments-pin").value = "";
+  await loadPayments().catch(showError);   // 끝났으면 카드가 사라지고, 일부만 됐으면 남은 사람이 보인다
+  $("payments-error").textContent = message;
+  if (message && $("payments").hidden) add("note error", message);
+  for (const b of buttons) b.disabled = false;
+}
+
+$("payments").onsubmit = (event) => {
+  event.preventDefault();
+  askPayments("POST", { pin: $("payments-pin").value.trim(), checked: checkedPayments });
+};
+$("payments-cancel").onclick = () => askPayments("DELETE");
 
 // ---- 서버의 사건을 화면에 옮긴다 ----
 
@@ -369,15 +553,18 @@ function handle(event) {
     case "preamble": preambleNote(event); break;
     case "note": add("note", event.text); loadConversation(false).catch(showError); break;
     case "record_error": add("note error", event.message); break;
-    case "done": add("note", `${event.stopLabel} · ${event.usage}`); answer = null; loadSettlement().catch(showError); break;
+    case "done": add("note", `${event.stopLabel} · ${event.usage}`); answer = null; loadSettlement().catch(showError); loadPayments().catch(showError); break;
     case "status":
       if (event.state === "error" && event.message) {
         add("note error", `오류: ${event.message}`);
         loadSettlement().catch(showError);   // 멈추기 전에 지출을 고쳤을 수 있다
+        loadPayments().catch(showError);
         $("settings-error").textContent = event.message;
       }
       setStatus(event);
       break;
+    case "meeting": loadSettlement().catch(showError); loadPayments().catch(showError); break;   // 다른 탭에서 모임을 불러왔을 때도 바꾼다
+    case "payments": loadPayments().catch(showError); break;
     case "conversation": loadConversation(true).catch(showError); break;
     case "login":
       S.login[event.engine] = event;
@@ -435,6 +622,7 @@ async function start() {
   setStatus(state);
   renderEngines();
   loadSettlement().catch(showError);
+  loadPayments().catch(showError);
   loadEngines().catch(showError);   // 로그인 상태를 보는 데 시간이 걸려서 기다리지 않는다
 }
 

@@ -28,6 +28,18 @@
         <button type="button" id="new-chat" class="ghost">새 대화</button>
       </div>
       <div id="log" class="log"></div>
+      <!-- 입금 상태 확인 카드: 채팅으로 말한 내용을 총무가 확인하고 PIN을 넣으면 웹에서 바꾼다(/api/payments) -->
+      <form id="payments" class="payments" autocomplete="off" aria-labelledby="payments-title" hidden>
+        <b id="payments-title"></b>
+        <div id="payments-list" aria-live="polite"></div>
+        <p id="payments-help" class="muted small">웹에 보이는 상태만 바꿉니다. 실제 계좌에 돈이 들어왔는지는 확인하지 않습니다.</p>
+        <div class="actions">
+          <input id="payments-pin" type="password" inputmode="numeric" maxlength="4" placeholder="총무 PIN 4자리" aria-label="총무 PIN" autocomplete="off" required>
+          <button type="submit" id="payments-submit">바꾸기</button>
+          <button type="button" id="payments-cancel" class="ghost">취소</button>
+        </div>
+        <p id="payments-error" class="settings-error" role="alert"></p>
+      </form>
       <div id="connect-hint" class="connect-hint" hidden>
         <span>설정에서 AI를 연결하세요.</span>
         <button type="button" id="connect-hint-button" class="ghost">설정 열기</button>
@@ -40,10 +52,12 @@
 
     <!-- 정산표: 앱이 계산한 결과(/api/settlement). app.js가 채운다 -->
     <section class="receipt-side" aria-labelledby="receipt-title">
+      <button type="button" id="open-meeting" class="ghost load-button">모임 불러오기</button>
       <div class="receipt">
         <h2 id="receipt-title">정산표</h2>
         <div id="receipt" aria-live="polite"></div>
         <button type="button" id="open-notice" class="receipt-button" hidden>공지문 보기</button>
+        <button type="button" id="open-sending" class="receipt-button" hidden>nice_meet 웹으로 보내기</button>
       </div>
     </section>
   </main>
@@ -58,6 +72,29 @@
     <p class="muted small">로그인한 엔진을 골라 연결합니다. 엔진을 바꿔도 대화는 이어집니다.</p>
     <p id="settings-error" class="settings-error" role="alert"></p>
     <div id="engine-list" class="engine-list"></div>
+  </dialog>
+
+  <!-- 모임 불러오기 창: 코드와 PIN을 넣는 칸, 모임을 바꿀지 묻는 칸, 불러온 모임. 셋 가운데 하나만 보인다(/api/meeting) -->
+  <dialog id="meeting" class="settings" aria-labelledby="meeting-title">
+    <div class="settings-head">
+      <h2 id="meeting-title">모임 불러오기</h2>
+      <button type="button" id="close-meeting" class="ghost">닫기</button>
+    </div>
+    <form id="meeting-form" class="meeting-form" autocomplete="off">
+      <p class="muted small">nice_meet 웹에서 확정한 모임을 가져옵니다. PIN은 저장하지 않습니다.</p>
+      <label>모임 코드<input id="meeting-code" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+      <label>총무 PIN<input id="meeting-pin" type="password" inputmode="numeric" maxlength="4" placeholder="숫자 4자리" autocomplete="off" required></label>
+      <button type="submit" id="meeting-submit">불러오기</button>
+    </form>
+    <div id="meeting-confirm" hidden>
+      <p id="meeting-question"></p>
+      <div class="actions">
+        <button type="button" id="meeting-replace">바꾸기</button>
+        <button type="button" id="meeting-keep" class="ghost">취소</button>
+      </div>
+    </div>
+    <div id="meeting-result" tabindex="-1" hidden></div>
+    <p id="meeting-error" class="settings-error" role="alert"></p>
   </dialog>
 
   <!-- 공지문 창: 미리보기와 복사용 글(/api/notice) -->
@@ -75,6 +112,22 @@
     <h3>notice.html 미리보기</h3>
     <p class="muted small">작업 폴더(workspace)에 저장했습니다.</p>
     <div id="notice-page"></div>
+  </dialog>
+
+  <!-- 웹으로 보내기 창: 보내기 전 확인 카드와 PIN 칸, 보낸 결과. 둘 가운데 하나만 보인다(/api/settlement/send) -->
+  <dialog id="sending" class="settings" aria-labelledby="sending-title">
+    <div class="settings-head">
+      <h2 id="sending-title">nice_meet 웹으로 보내기</h2>
+      <button type="button" id="close-sending" class="ghost">닫기</button>
+    </div>
+    <form id="sending-form" class="meeting-form" autocomplete="off">
+      <div id="sending-card" class="sending-card"></div>
+      <p class="muted small">다시 보내면 웹의 정산이 새 내용으로 바뀝니다. 금액이 달라진 사람은 미입금으로 돌아갑니다.</p>
+      <label>총무 PIN<input id="sending-pin" type="password" inputmode="numeric" maxlength="4" placeholder="숫자 4자리" autocomplete="off" required></label>
+      <button type="submit" id="sending-submit">보내기</button>
+    </form>
+    <div id="sending-result" class="sending-result" tabindex="-1" hidden></div>
+    <p id="sending-error" class="settings-error" role="alert"></p>
   </dialog>
 
   <script src="/static/app.js"></script>
