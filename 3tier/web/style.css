@@ -400,3 +400,30 @@ form > button[type="submit"] { width: 100%; margin-right: 0; }
 @media (min-width: 1400px) {
   :root { --main-w: 1240px; }
 }
+
+/* ---- 총무 PIN·모임 코드 상자 ---- */
+.pin-box { display: flex; flex-direction: column; gap: 12px; }
+.pin-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pin-row-code { padding-top: 12px; border-top: 1px dashed var(--line); }
+.pin-label { min-width: 0; font-size: 14px; color: var(--muted); }
+.pin-label strong { margin-left: 6px; font-size: 16px; color: var(--text); font-family: var(--mono); letter-spacing: .06em; }
+.pin-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.pin-actions .vote-btn { min-width: 64px; min-height: 36px; padding: 4px 12px; }
+.pin-msg { display: block; margin: -4px 0 0; font-size: 12px; color: var(--muted); text-align: right; }
+.pin-msg:empty { display: none; }
+
+/* ---- 총무 전용 후보 수정·삭제 아이콘 버튼 ---- */
+.card-admin { display: flex; gap: 8px; margin-top: 10px; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; min-height: 0;
+  margin: 0; padding: 0; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 50%; }
+.icon-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.icon-btn:hover { color: var(--text); background: var(--sunken); }
+.icon-btn-danger:hover, .icon-btn-danger:focus-visible { color: var(--error); background: var(--error-soft); border-color: var(--error); }
+
+/* ---- 추가 폼을 수정 모드로 쓸 때 ---- */
+.form-actions { display: flex; gap: 8px; margin-top: 8px; }
+.form-actions button { margin: 0; }
+.form-actions button[type="submit"] { flex: 1; width: auto; }
+.cancel-btn { color: var(--muted); background: var(--surface); border-color: var(--line); }
+.slot-form.editing { border-color: var(--accent); outline: 1px solid var(--accent); outline-offset: -1px; }

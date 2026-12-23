@@ -104,3 +104,39 @@ export function updatePayment(code, pin, name, paid) {
     { "X-Meeting-Pin": pin }
   );
 }
+
+export function updateTimeSlot(code, pin, slotId, slotLabel) {
+  return request(
+    "PATCH",
+    "/api/meetings/" + encodeURIComponent(code) + "/time-slots/" + encodeURIComponent(slotId),
+    { slot_label: slotLabel },
+    { "X-Meeting-Pin": pin }
+  );
+}
+
+export function deleteTimeSlot(code, pin, slotId) {
+  return request(
+    "DELETE",
+    "/api/meetings/" + encodeURIComponent(code) + "/time-slots/" + encodeURIComponent(slotId),
+    undefined,
+    { "X-Meeting-Pin": pin }
+  );
+}
+
+export function updatePlace(code, pin, placeId, placeName) {
+  return request(
+    "PATCH",
+    "/api/meetings/" + encodeURIComponent(code) + "/places/" + encodeURIComponent(placeId),
+    { place_name: placeName },
+    { "X-Meeting-Pin": pin }
+  );
+}
+
+export function deletePlace(code, pin, placeId) {
+  return request(
+    "DELETE",
+    "/api/meetings/" + encodeURIComponent(code) + "/places/" + encodeURIComponent(placeId),
+    undefined,
+    { "X-Meeting-Pin": pin }
+  );
+}
