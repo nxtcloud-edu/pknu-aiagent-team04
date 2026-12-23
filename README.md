@@ -16,7 +16,9 @@
 | 쓰는 사람 | 모임 사람 모두 | 총무 한 명 |
 | 하는 일 | 시간·장소 투표, 정산 현황, 입금 상태 | 말로 한 지출을 정산표와 공지문으로 정리 |
 | 서비스 주소 | [nice_meet 열기](http://pknu-aiagent-16-s3.s3-website-us-east-1.amazonaws.com) | `http://127.0.0.1:8765` (앱을 켠 PC에서만) |
-| 설명 페이지 | (배포 후 적기) | [총무 비서 소개](http://pknu-aiagent-09-nice-meet.s3-website-us-east-1.amazonaws.com) |
+| 설명 페이지 | [nice_meet 웹 소개](http://pknu-aiagent-09-nice-meet.s3-website-us-east-1.amazonaws.com/3tier/) | [총무 비서 소개](http://pknu-aiagent-09-nice-meet.s3-website-us-east-1.amazonaws.com/acp/) |
+
+두 서비스를 한 번에 보려면 [합친 설명 페이지](http://pknu-aiagent-09-nice-meet.s3-website-us-east-1.amazonaws.com)를 엽니다.
 
 > 완성하고 확인한 기능에 체크합니다.
 
@@ -65,7 +67,7 @@
 | 발표 자료와 캡처 | [발표/](발표/) |
 | 서비스 1. nice_meet 웹 (3티어) | [3tier/](3tier/) |
 | 서비스 2. 총무 비서 (ACP) | [acp/](acp/) |
-| 설명 페이지 2개 | [pages/3tier/](pages/3tier/), [pages/acp/](pages/acp/) |
+| 설명 페이지 2개와 합친 페이지 | [pages/3tier/](pages/3tier/), [pages/acp/](pages/acp/), [pages/index.html](pages/index.html) |
 
 ## 폴더 구조
 
@@ -144,7 +146,8 @@ nice_meet (저장소 pknu-aiagent-team04)
 │
 │  [설명 페이지]
 ├─ pages/
-│  ├─ 3tier/                              nice_meet 웹 소개, 담당 이시연 (만들 예정)
+│  ├─ index.html                          두 서비스를 합친 소개
+│  ├─ 3tier/                              nice_meet 웹 소개, 담당 이시연
 │  └─ acp/                                총무 비서 소개, 담당 박유진
 │
 │  [함께 쓰는 약속과 설정]
@@ -164,7 +167,7 @@ nice_meet (저장소 pknu-aiagent-team04)
 └─ .gitattributes                         줄바꿈 설정
 ```
 
-"(만들 예정)"은 아직 비어 있거나 뼈대만 있는 곳입니다. `.homes/`(로그인 정보), `conversations/`(대화 기록), `.env`(비밀 설정)는 PC에만 두고 올리지 않습니다.
+`.homes/`(로그인 정보), `conversations/`(대화 기록), `.env`(비밀 설정)는 PC에만 두고 올리지 않습니다.
 
 ## 실행
 
