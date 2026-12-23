@@ -122,7 +122,7 @@ input, select, textarea {
   margin-top: 6px;
   padding: 10px 16px;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
   color: var(--text);
   background: var(--sunken);
@@ -265,6 +265,8 @@ form > button[type="submit"] { width: 100%; margin-right: 0; }
 .vote-btn:hover:not(:disabled) { background: #E9DFD3; }
 .vote-btn.active-yes { color: var(--ok-text); background: var(--ok-soft); border-color: #B7E4C7; }
 .vote-btn.active-no { color: var(--error); background: var(--error-soft); border-color: #F4C4C4; }
+.vote-btn.active-yes:hover:not(:disabled) { background: var(--ok-soft); }
+.vote-btn.active-no:hover:not(:disabled) { background: var(--error-soft); }
 
 /* ---- 접는 칸 (아코디언) ---- */
 .confirm-details { margin-top: 14px; }
