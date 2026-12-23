@@ -40,6 +40,18 @@
         </div>
         <p id="payments-error" class="settings-error" role="alert"></p>
       </form>
+      <!-- 계좌번호 확인 카드: 채팅에 적은 계좌번호를 AI에게 보내지 않고 여기에 채운다. 총무가 확인하고 PIN을 넣으면 웹에 저장한다(/api/account) -->
+      <form id="account" class="payments account" autocomplete="off" aria-labelledby="account-title" hidden>
+        <b id="account-title"></b>
+        <input id="account-value" maxlength="100" placeholder="예: 카카오뱅크 3333-01-1234567" aria-label="은행 이름과 계좌번호" autocomplete="off" required>
+        <p class="muted small">은행 이름과 번호가 맞는지 확인하세요. 저장하면 모임 참여자가 웹에서 볼 수 있습니다. 방금 적은 글은 AI에게 보내지 않았으니, 지출이나 입금도 함께 적었다면 따로 보내 주세요.</p>
+        <div class="actions">
+          <input id="account-pin" type="password" inputmode="numeric" maxlength="4" placeholder="총무 PIN 4자리" aria-label="총무 PIN" autocomplete="off" required>
+          <button type="submit" id="account-submit">저장</button>
+          <button type="button" id="account-cancel" class="ghost">취소</button>
+        </div>
+        <p id="account-error" class="settings-error" role="alert"></p>
+      </form>
       <div id="connect-hint" class="connect-hint" hidden>
         <span>설정에서 AI를 연결하세요.</span>
         <button type="button" id="connect-hint-button" class="ghost">설정 열기</button>

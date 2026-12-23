@@ -605,6 +605,42 @@ $("payments").onsubmit = (event) => {
 };
 $("payments-cancel").onclick = () => askPayments("DELETE");
 
+// ---- 계좌번호 확인 카드 ----
+
+let accountMeeting = null;   // 카드를 띄운 모임의 코드. 저장할 때 함께 보내, 그 사이에 모임이 바뀌었으면 서버가 멈춘다
+
+function openAccount(data) {
+  accountMeeting = data.meeting_code;
+  $("account-title").textContent = `입금 계좌를 저장할까요? · ${data.title}`;
+  $("account-value").value = data.account;
+  $("account-pin").value = "";
+  $("account-error").textContent = "";
+  $("account").hidden = false;
+  $(data.account ? "account-pin" : "account-value").focus();
+  scrollDown();
+}
+
+function closeAccount() {   // 계좌번호와 PIN을 화면에도 남기지 않는다
+  for (const id of ["account-value", "account-pin"]) $(id).value = "";
+  $("account").hidden = true;
+}
+
+$("account").onsubmit = async (event) => {
+  event.preventDefault();
+  if ($("account-submit").disabled) return;   // 보내는 중에 또 누르면 넘긴다
+  $("account-submit").disabled = $("account-cancel").disabled = true;
+  $("account-error").textContent = "";
+  try {
+    await api("POST", "/api/account", { pin: $("account-pin").value.trim(), account: $("account-value").value, meeting_code: accountMeeting });
+    closeAccount();
+  } catch (e) {
+    $("account-pin").value = "";
+    $("account-error").textContent = e.message;
+  }
+  $("account-submit").disabled = $("account-cancel").disabled = false;
+};
+$("account-cancel").onclick = closeAccount;
+
 // ---- 서버의 사건을 화면에 옮긴다 ----
 
 // 답을 쓰는 중인 차례의 사건. 대화 기록에는 차례가 끝나야 남으므로 그동안은 사건으로 그린다.
@@ -692,7 +728,8 @@ $("composer").onsubmit = async (event) => {
   const text = $("text").value.trim();
   if (!text || busy()) return;
   try {
-    await api("POST", "/api/prompt", { text });
+    const reply = await api("POST", "/api/prompt", { text });
+    if (reply.state === "account") openAccount(reply);   // 계좌번호가 든 말은 AI 대신 확인 카드로 온다
     $("text").value = "";
   } catch (e) { showError(e); }
 };
