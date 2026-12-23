@@ -122,6 +122,7 @@ class AcpEngine:
     login = []                 # 로그인 명령
     logout = []                # 로그아웃 명령. 비면 화면에서 로그아웃하지 않는다
     status = []                # 로그인 상태를 보는 명령
+    needs = {}                 # 필요한 명령 → (화면에 보일 이름, 설치 안내 주소)
     login_mode = "terminal"    # device(기기 코드), code(코드 붙여 넣기), terminal(터미널에서)
     max_image_bytes = 3_500_000   # 이보다 큰 사진은 그림으로 보내지 않고 경로로 보낸다. 큰 그림은 엔진이 거절한다
 
@@ -175,8 +176,14 @@ class AcpEngine:
     @classmethod
     def installed(cls):
         """실행하고 로그인하는 데 필요한 명령이 모두 있는지 본다."""
-        commands = [cls.command[0]] + [c[0] for c in (cls.login, cls.status) if c]
-        return all(shutil.which(c) for c in commands)
+        return not cls.missing()
+
+    @classmethod
+    def missing(cls):
+        """필요한데 이 PC에 없는 프로그램. needs에 적지 않은 명령은 명령 이름만 알린다."""
+        commands = dict.fromkeys([cls.command[0]] + [c[0] for c in (cls.login, cls.status) if c])
+        found = [cls.needs.get(c, (c, "")) for c in commands if shutil.which(c) is None]
+        return [{"name": name, "url": url} for name, url in found]
 
     @classmethod
     def logged_in(cls, returncode, output):

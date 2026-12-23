@@ -157,6 +157,16 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual({e["name"] for e in body["engines"]}, set(engines.names()))
         self.assertTrue(all(e["loggedIn"] is True for e in body["engines"]))
+        self.assertTrue(all(e["missing"] == [] for e in body["engines"]))
+
+    def test_engines_not_installed_tell_what_to_install(self):
+        self.platform.install_checker = lambda engine: False
+        with mock.patch("engines.base.shutil.which", return_value=None):
+            _, body = self.call("GET", "/api/engines")
+        for e in body["engines"]:
+            self.assertEqual((e["installed"], e["loggedIn"]), (False, None))
+            self.assertTrue(e["missing"])
+            self.assertTrue(all(p["name"] and p["url"].startswith("https://") for p in e["missing"]))
 
     def test_brand(self):
         self.write_custom("brand.json", '{"name": "마감지기", "tagline": "마감만 본다", "accent": "#123456"}')

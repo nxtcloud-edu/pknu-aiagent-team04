@@ -17,6 +17,9 @@ const S = {
 let last = 0;           // 마지막으로 받은 사건 번호
 let epoch = null;       // 서버를 켤 때마다 바뀌는 값. 바뀌면 처음부터 다시 읽는다
 let answer = null;      // 지금 쓰는 중인 답 칸
+let work = null;        // 이번 차례의 "작업 과정 보기" 칸. 답을 쓰는 동안만 있다
+let waiting = [];       // 아직 차례가 시작되지 않아, 다음 차례의 칸에 넣을 것
+let settlement = {};    // 마지막으로 받은 정산표. 예시 문장에 참여자 이름을 쓴다
 const cards = {};       // 허락 카드: 번호 → 칸
 
 // ---- 도구 ----
@@ -123,6 +126,7 @@ function renderEngines() {
     head.append(el("b", "", e.name), el("span", "badge " + tone, text));
     card.append(head);
     if (e.name === current) card.append(el("p", "muted small", "이 대화의 엔진"));
+    if (!e.installed) card.append(installGuide(e.missing));
 
     const actions = el("div", "actions");
     const connected = e.name === S.engine && (S.state === "ready" || S.state === "busy");
@@ -141,6 +145,26 @@ function renderEngines() {
     if (S.login[e.name]) card.append(loginBox(e.name, S.login[e.name]));
     list.append(card);
   }
+}
+
+// 설치 안내: 이 PC에 없는 프로그램과 설치 방법 링크를 보여 준다.
+function installGuide(missing) {
+  const box = el("div", "small");
+  box.append(el("p", "", "이 엔진을 쓰려면 아래 프로그램을 먼저 설치하세요."));
+  for (const program of missing) {
+    const line = el("p");
+    line.append(el("b", "", program.name));
+    if (program.url) {
+      const link = el("a", "", "설치 방법 보기");
+      link.href = program.url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      line.append(" ", link);
+    }
+    box.append(line);
+  }
+  box.append(el("p", "muted", "설치한 뒤 Git Bash를 새로 열고 총무 비서를 다시 켜세요."));
+  return box;
 }
 
 // 로그인 상자: 주소(와 기기 코드)를 보여 주고, 코드 방식이면 받은 코드를 붙여 넣는다.
@@ -187,23 +211,82 @@ function loginBox(engine, event) {
 
 function scrollDown() { $("log").scrollTop = $("log").scrollHeight; }
 
-function add(className, text) {
-  for (const p of $("log").querySelectorAll(".placeholder")) p.remove();
-  const div = el("div", "msg " + className, text);
-  $("log").append(div);
+// 대화에 칸을 더한다. 예시 문장과 "일하는 중"은 늘 맨 아래에 둔다.
+function put(node) {
+  $("log").append(node);
+  const last = $("log").querySelector(".placeholder") || work;
+  if (last) $("log").append(last);
   scrollDown();
-  return div;
+  return node;
+}
+
+function add(className, text) {
+  if (className === "user") for (const p of $("log").querySelectorAll(".placeholder")) p.remove();
+  return put(el("div", "msg " + className, text));
+}
+
+// 작업 과정: 쓴 도구, 바로 허락한 것, 플랫폼 안내, 사용량. 한 차례에 한 줄로 접어 둔다.
+// 거절, 오류, 허락 카드, 알림은 총무가 알아야 하므로 접지 않는다.
+function startWork() {
+  work = el("details", "msg note");
+  work.append(el("summary", "", "일하는 중… 작업 과정 보기"), ...waiting);
+  waiting = [];
+  put(work);
+}
+
+function addWork(node) {
+  if (work) work.append(node);
+  else waiting.push(node);
+}
+
+function endWork() {
+  if (work) work.querySelector("summary").textContent = "작업 과정 보기";
+  work = null;
 }
 
 // 대화를 처음부터 그린다.
 function renderLog() {
   $("log").innerHTML = "";
-  answer = null;
+  answer = work = null;
+  waiting = [];
   for (const id of Object.keys(cards)) delete cards[id];
   for (const m of S.conversation.messages) renderMessage(m);
-  if (!$("log").children.length) {
-    $("log").append(el("p", "placeholder", "맡길 일을 아래에 적어 보세요."));
+  renderExamples();
+}
+
+// 아직 아무 말도 하지 않은 대화에 예시 문장을 보인다. 누르면 입력칸에 넣기만 하고 보내지 않는다.
+function renderExamples() {
+  for (const p of $("log").querySelectorAll(".placeholder")) p.remove();
+  if (!S.conversation || !settlement.state || $("log").querySelector(".msg.user")) return;
+  const box = el("div", "placeholder");
+  if (settlement.state === "no_meeting") {
+    box.append(el("p", "", "먼저 \"모임 불러오기\"를 누르세요."));
+  } else {
+    const absent = otherMember(settlement);
+    const examples = ["1차 치킨 45,000원, 2차 카페 10,000원 전원 참여로 정산해 줘"];
+    if (absent) examples.push(`1차 치킨 45,000원 전원, 2차 카페 10,000원 ${absent} 제외하고 정산해 줘`);
+    box.append(el("p", "", "쓴 돈을 이렇게 말해 보세요. 누르면 입력칸에 들어갑니다."),
+               ...examples.map((text) => button(text, () => fillText(text), "ghost")));
+    if (absent && settlement.state === "ready") {
+      const paid = `${absent} 입금 완료`;
+      box.append(el("p", "", "웹으로 보낸 뒤에는 입금 상태도 바꿀 수 있습니다."),
+                 button(paid, () => fillText(paid), "ghost"));
+    }
   }
+  put(box);
+}
+
+// 예시와 안내에 쓸 이름. 총무가 아닌 첫 참여자이고, 없으면 undefined다.
+function otherMember(data) {
+  const s = data.settlement || data;
+  const names = s.participants || (s.member_summary || []).map((m) => m.name);
+  return names.find((name) => name !== s.organizer);
+}
+
+function fillText(text) {
+  const box = $("text");
+  box.value = box.value.trim() ? `${box.value.trimEnd()}\n${text}` : text;   // 쓰던 글은 지우지 않는다
+  box.focus();
 }
 
 // 대화 기록의 메시지 하나(conversations.py의 꼴)를 그린다.
@@ -213,22 +296,26 @@ function renderMessage(m) {
   if (m.role === "note") return add(m.error ? "note error" : "note", m.text);
   if (m.role !== "agent") return;
   add("agent", m.text || "(답이 비어 있습니다)");
-  const summary = [m.stopLabel, `엔진 ${m.engine}`, m.usage].filter(Boolean).join(" · ");
-  const lines = [...(m.tools || []).map((t) => "도구 · " + t), ...(m.refused || []).map((t) => "거절 · " + t),
-                 ...(m.notices || []).map((t) => "플랫폼 · " + t)];
-  if (!lines.length) return add("note", summary);
-  const details = el("details", "msg note");
-  details.append(el("summary", "", `${summary} · 쓴 도구 ${(m.tools || []).length}개`), el("pre", "", lines.join("\n")));
-  $("log").append(details);
+  for (const t of m.refused || []) add("note", "거절 · " + t);
+  for (const t of m.notices || []) add("note", "플랫폼 · " + t);
+  startWork();
+  for (const t of m.tools || []) addWork(el("div", "", "도구 · " + t));
+  finishTurn(m, m.engine);
+}
+
+// 한 차례의 끝. 제대로 끝나지 않았으면(한도, 멈춤, 오류) 까닭을 접지 않고 보인다.
+function finishTurn(result, engine) {
+  addWork(el("div", "", [result.stopLabel, `엔진 ${engine}`, result.usage].filter(Boolean).join(" · ")));
+  if (result.stop !== "done") add("note", result.stopLabel);
+  endWork();
 }
 
 // 플랫폼이 엔진에 보낸 안내. 눌러서 펼치면 실제로 간 글이 보인다.
 function preambleNote(item) {
-  const details = el("details", "msg note");
+  const details = el("details");
   const carried = item.history ? ` · 앞의 대화 ${item.history}개를 넣음` : "";
   details.append(el("summary", "", `플랫폼이 보낸 안내 · 엔진 ${item.engine}${carried}`), el("pre", "", item.text));
-  $("log").append(details);
-  scrollDown();
+  addWork(details);
 }
 
 function permissionCard(event) {
@@ -237,8 +324,7 @@ function permissionCard(event) {
   actions.append(button("허락", () => api("POST", `/api/permissions/${event.id}`, { allow: true }).catch(showError)),
                  button("거절", () => api("POST", `/api/permissions/${event.id}`, { allow: false }).catch(showError), "ghost"));
   card.append(el("b", "", `허락 요청 · ${event.label}`), el("div", "detail", event.detail || ""), actions);
-  $("log").append(card);
-  scrollDown();
+  put(card);
   cards[event.id] = card;
 }
 
@@ -247,7 +333,9 @@ function permissionCard(event) {
 const won = (amount) => amount.toLocaleString("ko-KR") + "원";
 
 async function loadSettlement() {
-  renderSettlement(await api("GET", "/api/settlement"));
+  settlement = await api("GET", "/api/settlement");
+  renderSettlement(settlement);
+  renderExamples();
 }
 
 function receiptRow(name, amount, className) {
@@ -269,6 +357,9 @@ function renderSettlement(data) {
   const box = $("receipt");
   box.innerHTML = "";
   $("open-notice").hidden = $("open-sending").hidden = data.state !== "ready";
+  const payer = data.state === "ready" && otherMember(data);
+  $("paid-hint").hidden = !payer;
+  $("paid-hint").textContent = payer ? `웹으로 보낸 뒤 돈을 받으면 채팅에 "${payer} 입금 완료"라고 말하세요.` : "";
   if (data.state === "no_meeting") {
     box.append(el("p", "receipt-note", "모임 정보가 없습니다. \"모임 불러오기\"를 누르세요."));
     return;
@@ -293,7 +384,7 @@ function renderSettlement(data) {
   const dues = el("div", "receipt-part");
   dues.append(el("h3", "", "낼 돈"), ...dueRows(s));
   const total = el("div", "receipt-part");
-  total.append(receiptRow("합계", won(data.totals.charged)), receiptRow("총무가 받을 돈", won(data.totals.to_collect), "total"));
+  total.append(receiptRow("낼 돈 합계", won(data.totals.charged)), receiptRow("총무가 받을 돈", won(data.totals.to_collect), "total"));
   box.append(spent, dues, total);
 }
 
@@ -526,14 +617,19 @@ function renderLive(event) {
       answer.textContent += event.text;
       scrollDown();
       return;
-    case "tool": add("note", `도구 · ${event.label} · ${firstLine(event.detail)}`); break;
+    case "tool": addWork(el("div", "", `도구 · ${event.label} · ${firstLine(event.detail)}`)); break;
     case "permission": permissionCard(event); break;
     case "permission_result": {
       const card = cards[event.id];
       if (card) card.querySelector(".actions").textContent = event.timeout ? "답이 없어 거절함" : event.allow ? "허락함" : "거절함";
       return;
     }
-    case "rule": add("note", `규칙(custom/rules.py) · ${event.allow ? "허락" : "거절"} · ${event.label} · ${firstLine(event.detail)}`); break;
+    case "rule": {
+      const what = `${event.label} · ${firstLine(event.detail)}`;
+      if (event.allow) addWork(el("div", "", `규칙(custom/rules.py) · 허락 · ${what}`));
+      else add("note", `거절 · ${what}`);
+      break;
+    }
     case "rule_error": add("note error", event.message); break;
     case "notice": add("note", `플랫폼 · ${event.text}`); break;
   }
@@ -549,12 +645,13 @@ async function loadConversation(redraw) {
 function handle(event) {
   if (LIVE.includes(event.type)) return renderLive(event);
   switch (event.type) {
-    case "user": add("user", event.text); answer = null; break;
+    case "user": endWork(); add("user", event.text); startWork(); answer = null; break;
     case "preamble": preambleNote(event); break;
     case "note": add("note", event.text); loadConversation(false).catch(showError); break;
     case "record_error": add("note error", event.message); break;
-    case "done": add("note", `${event.stopLabel} · ${event.usage}`); answer = null; loadSettlement().catch(showError); loadPayments().catch(showError); break;
+    case "done": finishTurn(event, S.engine); answer = null; loadSettlement().catch(showError); loadPayments().catch(showError); break;
     case "status":
+      if (event.state === "error") endWork();
       if (event.state === "error" && event.message) {
         add("note error", `오류: ${event.message}`);
         loadSettlement().catch(showError);   // 멈추기 전에 지출을 고쳤을 수 있다
@@ -618,7 +715,11 @@ async function start() {
   epoch = state.epoch;
   S.conversation = state.conversation;
   renderLog();
-  for (const event of state.live) if (LIVE.includes(event.type)) renderLive(event);
+  const said = state.conversation.messages.filter((m) => m.role !== "preamble").pop();
+  if (["starting", "busy"].includes(state.state) && said && said.role === "user") {   // 답을 쓰는 중에 화면을 열었다
+    startWork();
+    for (const event of state.live) if (LIVE.includes(event.type)) renderLive(event);
+  }
   setStatus(state);
   renderEngines();
   loadSettlement().catch(showError);
