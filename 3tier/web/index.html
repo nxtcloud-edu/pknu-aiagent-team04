@@ -63,23 +63,24 @@
             <button type="submit">참여하기</button>
           </form>
           <p id="me" hidden>참여 중: <strong id="me-name"></strong></p>
-          <div id="organizer-pin-box" class="slot-card" hidden>
-            <div class="slot-header">
-              <span>총무 PIN: <strong id="organizer-pin-value">****</strong></span>
-              <div class="vote-buttons">
+          <div id="organizer-pin-box" class="slot-card pin-box" hidden>
+            <div class="pin-row">
+              <span class="pin-label">총무 PIN <strong id="organizer-pin-value">****</strong></span>
+              <div class="pin-actions">
                 <button id="toggle-pin-btn" type="button" class="vote-btn">보기</button>
-                <button id="copy-pin-btn" type="button" class="vote-btn">PIN 복사</button>
+                <button id="copy-pin-btn" type="button" class="vote-btn" aria-label="PIN 복사">복사</button>
               </div>
             </div>
-            <span id="copy-pin-msg" class="muted"></span>
-        <div class="slot-header">
-          <span>모임 코드: <strong id="organizer-code-value"></strong></span>
-          <div class="vote-buttons">
-            <button id="copy-code-btn" type="button" class="vote-btn">코드 복사</button>
+            <span id="copy-pin-msg" class="pin-msg" role="status"></span>
+            <div class="pin-row pin-row-code">
+              <span class="pin-label">모임 코드 <strong id="organizer-code-value"></strong></span>
+              <div class="pin-actions">
+                <button id="copy-code-btn" type="button" class="vote-btn" aria-label="모임 코드 복사">복사</button>
+              </div>
+            </div>
+            <span id="copy-code-msg" class="pin-msg" role="status"></span>
           </div>
-        </div>
-        <span id="copy-code-msg" class="muted"></span>
-          </div>
+          
           <p id="join-error" class="error" role="alert"></p>
 
           <details id="export-details" class="confirm-details" hidden>
@@ -188,7 +189,10 @@
                     <input id="slot-time" type="time" required>
                   </label>
                 </div>
-                <button type="submit">후보 시간 추가</button>
+                <div class="form-actions">
+                  <button id="slot-submit" type="submit">후보 시간 추가</button>
+                  <button id="slot-cancel" type="button" class="cancel-btn" hidden>취소</button>
+                </div>
               </form>
               <p id="vote-hint" class="muted" hidden></p>
               <p id="vote-error" class="error" role="alert"></p>
@@ -201,7 +205,10 @@
                 <label>후보 장소
                   <input id="place-name" maxlength="100" required placeholder="예: 대연동 OO삼겹살">
                 </label>
-                <button type="submit">후보 장소 추가</button>
+                <div class="form-actions">
+                  <button id="place-submit" type="submit">후보 장소 추가</button>
+                  <button id="place-cancel" type="button" class="cancel-btn" hidden>취소</button>
+                </div>
               </form>
               <p id="place-error" class="error" role="alert"></p>
               <ul id="places-list" class="slot-list"></ul>

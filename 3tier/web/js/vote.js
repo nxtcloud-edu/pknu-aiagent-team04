@@ -102,8 +102,71 @@ async function handlePlaceVote(placeId, voted) {
   }
 }
 
-// 총무 전용 수정/삭제 버튼. localStorage에 PIN이 있는 브라우저에서만 보입니다.
-// 서버가 X-Meeting-Pin으로 다시 확인하므로 버튼은 편의 기능일 뿐입니다.
+// ---- 총무 전용 수정/삭제 (연필·휴지통 아이콘) ----
+// localStorage에 PIN이 있는 브라우저에서만 보입니다. 서버가 X-Meeting-Pin으로 다시 확인하므로 버튼은 편의 기능입니다.
+const ICON_EDIT =
+  '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const ICON_DELETE =
+  '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+
+const SLOT_ADD_TEXT = "후보 시간 추가";
+const SLOT_EDIT_TEXT = "후보 시간 수정";
+const PLACE_ADD_TEXT = "후보 장소 추가";
+const PLACE_EDIT_TEXT = "후보 장소 수정";
+
+// 수정 중인 후보의 id. null이면 추가 모드입니다.
+let editingSlotId = null;
+let editingPlaceId = null;
+
+function resetSlotEdit() {
+  editingSlotId = null;
+  $("slot-date").value = "";
+  $("slot-time").value = "";
+  $("slot-submit").textContent = SLOT_ADD_TEXT;
+  $("slot-cancel").hidden = true;
+  $("add-slot-form").classList.remove("editing");
+}
+
+function resetPlaceEdit() {
+  editingPlaceId = null;
+  $("place-name").value = "";
+  $("place-submit").textContent = PLACE_ADD_TEXT;
+  $("place-cancel").hidden = true;
+  $("add-place-form").classList.remove("editing");
+}
+
+function focusForm(formId, fieldId) {
+  $(formId).scrollIntoView({ behavior: "smooth", block: "center" });
+  $(fieldId).focus({ preventScroll: true });
+}
+
+function startSlotEdit(slot) {
+  // 후보 시간은 "2026-12-23 18:00" 모양입니다. 날짜와 시간 칸에 나눠 넣습니다.
+  const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(slot.slot_label);
+  if (!m) {
+    setVoteError("이 후보 시간은 날짜와 시간으로 나눌 수 없어 수정할 수 없습니다. 삭제 후 다시 추가해 주세요.");
+    return;
+  }
+  setVoteError("");
+  editingSlotId = slot.id;
+  $("slot-date").value = m[1];
+  $("slot-time").value = m[2];
+  $("slot-submit").textContent = SLOT_EDIT_TEXT;
+  $("slot-cancel").hidden = false;
+  $("add-slot-form").classList.add("editing");
+  focusForm("add-slot-form", "slot-date");
+}
+
+function startPlaceEdit(place) {
+  setPlaceError("");
+  editingPlaceId = place.id;
+  $("place-name").value = place.place_name;
+  $("place-submit").textContent = PLACE_EDIT_TEXT;
+  $("place-cancel").hidden = false;
+  $("add-place-form").classList.add("editing");
+  focusForm("add-place-form", "place-name");
+}
+
 async function runAdminAction(action, setError) {
   setError("");
   try {
@@ -114,22 +177,22 @@ async function runAdminAction(action, setError) {
   }
 }
 
-function makeAdminButtons(editLabel, onEdit, onDelete) {
+function makeIconButton(kind, onClick) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  const label = kind === "edit" ? "수정" : "삭제";
+  btn.className = kind === "edit" ? "icon-btn" : "icon-btn icon-btn-danger";
+  btn.setAttribute("aria-label", label);
+  btn.title = label;
+  btn.innerHTML = kind === "edit" ? ICON_EDIT : ICON_DELETE; // 위의 고정 SVG 문자열만 넣습니다.
+  btn.addEventListener("click", onClick);
+  return btn;
+}
+
+function makeAdminButtons(onEdit, onDelete) {
   const box = document.createElement("div");
   box.className = "card-admin";
-  const edit = document.createElement("button");
-  edit.type = "button";
-  edit.className = "vote-btn mini-btn";
-  edit.textContent = "수정";
-  edit.setAttribute("aria-label", `${editLabel} 수정`);
-  edit.addEventListener("click", onEdit);
-  const del = document.createElement("button");
-  del.type = "button";
-  del.className = "vote-btn mini-btn";
-  del.textContent = "삭제";
-  del.setAttribute("aria-label", `${editLabel} 삭제`);
-  del.addEventListener("click", onDelete);
-  box.append(edit, del);
+  box.append(makeIconButton("edit", onEdit), makeIconButton("delete", onDelete));
   return box;
 }
 
@@ -137,12 +200,7 @@ function slotAdminButtons(slot) {
   const code = currentMeeting.meeting_code;
   const pin = currentMine.pin;
   return makeAdminButtons(
-    slot.slot_label,
-    () => {
-      const next = window.prompt("새 후보 시간 (예: 2026-12-26 18:00)", slot.slot_label);
-      if (next === null || !next.trim() || next.trim() === slot.slot_label) return;
-      runAdminAction(() => updateTimeSlot(code, pin, slot.id, next.trim()), setVoteError);
-    },
+    () => startSlotEdit(slot),
     () => {
       if (!window.confirm(`후보 시간 "${slot.slot_label}"을(를) 지울까요? 이 시간의 투표도 함께 지워집니다.`)) return;
       runAdminAction(() => deleteTimeSlot(code, pin, slot.id), setVoteError);
@@ -154,19 +212,13 @@ function placeAdminButtons(place) {
   const code = currentMeeting.meeting_code;
   const pin = currentMine.pin;
   return makeAdminButtons(
-    place.place_name,
-    () => {
-      const next = window.prompt("새 후보 장소", place.place_name);
-      if (next === null || !next.trim() || next.trim() === place.place_name) return;
-      runAdminAction(() => updatePlace(code, pin, place.id, next.trim()), setPlaceError);
-    },
+    () => startPlaceEdit(place),
     () => {
       if (!window.confirm(`후보 장소 "${place.place_name}"을(를) 지울까요? 이 장소의 투표도 함께 지워집니다.`)) return;
       runAdminAction(() => deletePlace(code, pin, place.id), setPlaceError);
     }
   );
 }
-
 export function initTimeVote(onRefresh) {
   refreshCallback = onRefresh;
 
@@ -184,12 +236,23 @@ export function initTimeVote(onRefresh) {
 
     const slotLabel = `${dateVal} ${timeVal}`;
     try {
-      await addTimeSlot(currentMeeting.meeting_code, currentMine.participant_token, slotLabel);
-      $("slot-time").value = "";
+      if (editingSlotId !== null) {
+        if (!currentMine.pin) throw new Error("총무 PIN이 이 브라우저에 없어 수정할 수 없습니다.");
+        await updateTimeSlot(currentMeeting.meeting_code, currentMine.pin, editingSlotId, slotLabel);
+        resetSlotEdit();
+      } else {
+        await addTimeSlot(currentMeeting.meeting_code, currentMine.participant_token, slotLabel);
+        $("slot-time").value = "";
+      }
       if (refreshCallback) await refreshCallback(currentMeeting.meeting_code);
     } catch (err) {
       setVoteError(err.message);
     }
+  });
+
+  $("slot-cancel").addEventListener("click", () => {
+    setVoteError("");
+    resetSlotEdit();
   });
 
   $("add-place-form").addEventListener("submit", async (e) => {
@@ -204,13 +267,26 @@ export function initTimeVote(onRefresh) {
     }
 
     try {
-      await addPlace(currentMeeting.meeting_code, currentMine.participant_token, placeName);
-      $("place-name").value = "";
+      if (editingPlaceId !== null) {
+        if (!currentMine.pin) throw new Error("총무 PIN이 이 브라우저에 없어 수정할 수 없습니다.");
+        await updatePlace(currentMeeting.meeting_code, currentMine.pin, editingPlaceId, placeName);
+        resetPlaceEdit();
+      } else {
+        await addPlace(currentMeeting.meeting_code, currentMine.participant_token, placeName);
+        $("place-name").value = "";
+      }
       if (refreshCallback) await refreshCallback(currentMeeting.meeting_code);
     } catch (err) {
       setPlaceError(err.message);
     }
   });
+
+  $("place-cancel").addEventListener("click", () => {
+    setPlaceError("");
+    resetPlaceEdit();
+  });
+
+  
 
   $("confirm-form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -355,6 +431,8 @@ export function resetVoteState() {
   $("slot-date").value = "";
   $("slot-time").value = "";
   $("place-name").value = "";
+  resetSlotEdit();
+  resetPlaceEdit();
   $("confirm-details").open = false;
   $("vote-results-summary").hidden = true;
   $("vote-results-details").open = true;
@@ -376,6 +454,20 @@ export function renderTimeVote(meeting, mine) {
   setConfirmError("");
 
   const isConfirmed = Boolean(meeting.confirmed_time || meeting.confirmed_place);
+
+  // 확정됐거나 수정 중이던 후보가 사라졌으면 추가 모드로 되돌립니다.
+  if (
+    editingSlotId !== null &&
+    (isConfirmed || !(meeting.time_slots || []).some((s) => s.id === editingSlotId))
+  ) {
+    resetSlotEdit();
+  }
+  if (
+    editingPlaceId !== null &&
+    (isConfirmed || !(meeting.places || []).some((p) => p.id === editingPlaceId))
+  ) {
+    resetPlaceEdit();
+  }
   const banner = $("confirmed-time-banner");
   banner.hidden = !isConfirmed;
   if (isConfirmed) {
