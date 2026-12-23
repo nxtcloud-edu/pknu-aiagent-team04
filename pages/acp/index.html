@@ -3,19 +3,297 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>총무 비서 소개</title>
+  <title>nice_meet 총무 비서 소개</title>
+  <meta name="description" content="말로 정산하고 공지까지 끝내는 모임 총무 도우미, nice_meet 총무 비서를 소개합니다.">
+  <style>
+    :root { --text: #1F2623; --soft: #59635E; --line: #DDE2DF; --side: #F7F8F7; --green: #1D5A43; --mark: #E8EFEB;
+            --mono: Consolas, Menlo, "Malgun Gothic", "Apple SD Gothic Neo", monospace; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+    body { margin: 0; background: #FFFFFF; color: var(--text); font-size: 16.5px; line-height: 1.8; word-break: keep-all; overflow-wrap: break-word;
+           font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+    a { color: var(--green); }
+    :focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+
+    /* 왼쪽 목차 */
+    .side { position: fixed; inset: 0 auto 0 0; width: 280px; overflow-y: auto; background: var(--side); border-right: 1px solid var(--line); }
+    .book { display: block; padding: 18px 20px; background: var(--green); color: #FFFFFF; font-size: 18px; font-weight: 700; text-decoration: none; }
+    .side summary { display: none; }
+    .side ol { list-style: none; margin: 0; padding: 0; }
+    .side nav > ol { padding: 12px 0 32px; }
+    .side li a { display: block; padding: 7px 20px; color: var(--text); font-size: 15px; line-height: 1.5; text-decoration: none; }
+    .side li li a { padding-left: 38px; color: var(--soft); }
+    .side li a:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .side li a[aria-current] { background: var(--mark); color: var(--green); font-weight: 700; }
+
+    /* 본문 */
+    main, footer { width: min(720px, 100% - 40px); margin-left: calc(280px + max(56px, (100vw - 1000px) / 4)); }
+    main { padding: 44px 0 24px; }
+    h1, h2, h3, h4 { line-height: 1.4; margin: 0; }
+    h1 { font-size: 34px; padding-bottom: 14px; border-bottom: 2px solid var(--text); }
+    h2 { font-size: 27px; margin-top: 76px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    h3 { font-size: 21px; margin-top: 48px; }
+    h4 { font-size: 17.5px; margin-top: 30px; }
+    p { margin: 14px 0; }
+    .call { display: inline-block; margin-top: 6px; padding: 10px 20px; border-radius: 4px; background: var(--green); color: #FFFFFF; font-weight: 700; text-decoration: none; }
+    .soft { color: var(--soft); font-size: 15px; }
+    blockquote { margin: 18px 0; padding: 4px 0 4px 18px; border-left: 3px solid var(--green); }
+    .note { margin: 20px 0; padding: 14px 18px; border: 1px solid var(--line); border-radius: 4px; background: var(--side); }
+    table { width: 100%; margin: 18px 0; border-collapse: collapse; font-size: 15.5px; }
+    caption { padding-bottom: 8px; text-align: left; font-weight: 700; }
+    th, td { padding: 9px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+    thead th { background: var(--side); }
+    .money td { text-align: right; font-variant-numeric: tabular-nums; }
+    .money tfoot { font-weight: 700; }
+    .money tfoot th, .money tfoot td { border-top: 2px solid var(--text); }
+    .shot { display: block; width: fit-content; max-width: 100%; margin: 20px 0; }
+    .shot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); }
+    pre { margin: 10px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 4px; background: var(--side); overflow-x: auto; font: 14.5px/1.7 var(--mono); }
+    code { font-family: var(--mono); font-size: .94em; }
+    pre code { font-size: inherit; }
+    .run { margin: 20px 0; padding-left: 26px; }
+    .run li { margin-bottom: 8px; }
+
+    /* ACP 대화 그림 */
+    .talk { margin: 24px 0; padding: 18px; border: 1px solid var(--line); }
+    .ends { display: flex; justify-content: space-between; gap: 12px; }
+    .ends b { padding: 5px 14px; border: 1px solid var(--green); color: var(--green); }
+    .talk ol { list-style: none; margin: 0 28px; padding: 12px 0 2px; border: solid var(--line); border-width: 0 2px; }
+    .talk li { padding: 6px 14px 14px; text-align: center; line-height: 1.6; }
+    .talk code { display: block; color: var(--soft); }
+    .arrow { display: block; position: relative; height: 2px; margin-top: 8px; background: var(--green); }
+    .arrow::after { content: ""; position: absolute; top: -5px; right: 0; border: 6px solid transparent; border-left: 10px solid var(--green); border-right: 0; }
+    .arrow.back::after { right: auto; left: 0; border: 6px solid transparent; border-right: 10px solid var(--green); border-left: 0; }
+
+    footer { margin-top: 64px; padding: 20px 0 56px; border-top: 1px solid var(--line); }
+
+    /* 좁은 화면: 목차를 위쪽의 접기 버튼으로 */
+    @media (max-width: 900px) {
+      html { scroll-padding-top: 76px; }
+      .side { position: sticky; top: 0; z-index: 5; width: auto; overflow: visible; border: 0; border-bottom: 1px solid var(--line); }
+      .book { display: none; }
+      .side summary { display: flex; justify-content: space-between; padding: 12px 20px; background: var(--green); color: #FFFFFF; font-weight: 700; cursor: pointer; list-style: none; }
+      .side summary::-webkit-details-marker { display: none; }
+      .side summary span::after { content: " ▾"; }
+      .side details[open] summary span::after { content: " ▴"; }
+      .side summary:focus-visible { outline-color: #FFFFFF; outline-offset: -5px; }
+      .side nav { position: absolute; left: 0; right: 0; max-height: calc(100vh - 54px); overflow-y: auto; background: var(--side); border-bottom: 1px solid var(--line); }
+      .side nav > ol { padding: 8px 0 14px; }
+      main, footer { margin-left: auto; margin-right: auto; }
+      main { padding-top: 28px; }
+      h1 { font-size: 30px; }
+      h2 { font-size: 24px; margin-top: 60px; }
+      h3 { font-size: 20px; }
+      .talk { padding: 14px 10px; }
+      .talk ol { margin: 0 14px; }
+      .talk li { padding-left: 6px; padding-right: 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
 </head>
 <body>
-  <h1>총무 비서</h1>
-  <h2>한 줄 소개</h2>
-  <p>준비 중</p>
-  <h2>누구의 어떤 문제</h2>
-  <p>준비 중</p>
-  <h2>주요 기능</h2>
-  <p>준비 중</p>
-  <h2>구성</h2>
-  <p>준비 중</p>
-  <h2>팀</h2>
-  <p>준비 중</p>
+<div class="side">
+  <a class="book" href="#home">nice_meet 총무 비서</a>
+  <details id="toc" open>
+    <summary>nice_meet 총무 비서 <span>목차</span></summary>
+    <nav aria-label="목차">
+      <ol>
+        <li><a href="#problem">1. 문제</a></li>
+        <li><a href="#features">2. 주요 기능</a>
+          <ol>
+            <li><a href="#load">2.1 모임 불러오기</a></li>
+            <li><a href="#talk">2.2 말로 지출 넣기</a></li>
+            <li><a href="#notice">2.3 공지문 만들기</a></li>
+            <li><a href="#send">2.4 nice_meet 웹으로 보내기</a></li>
+            <li><a href="#account">2.5 계좌번호 저장하기</a></li>
+            <li><a href="#paid">2.6 입금 상태 바꾸기</a></li>
+            <li><a href="#won">2.7 1원 단위로 올려 계산합니다</a></li>
+          </ol>
+        </li>
+        <li><a href="#run">3. 실행 방법</a></li>
+        <li><a href="#how">4. 구성</a></li>
+        <li><a href="#team">5. 팀</a></li>
+      </ol>
+    </nav>
+  </details>
+</div>
+
+<main>
+  <h1 id="home">nice_meet 총무 비서</h1>
+  <p>"2차는 민수 빼고"라고 말하면 정산표와 공지문까지 만들어 총무의 뒷정리를 줄입니다. 이 페이지는 총무 비서가 무엇을 하고 어떻게 쓰는지 알려 주는 설명서입니다.</p>
+  <a class="call" href="http://127.0.0.1:8765">총무 비서 부르기</a>
+  <p class="soft">총무 비서를 켠 PC에서만 열립니다. 처음이라면 <a href="#run">실행 방법</a>을 먼저 보세요. 앱이 없어도 아래 사진으로 쓰는 순서를 볼 수 있습니다.</p>
+  <p>예를 들어 이렇게 말하면 아래처럼 정산해 줍니다.</p>
+  <blockquote>"1차 삼겹살 120,000원 전원, 2차 카페 25,000원 민수 제외, 3차 노래방 30,000원 영희 지훈만. 정산해 줘"</blockquote>
+  <table class="money">
+    <caption>정산표: 종강 모임 · 5명</caption>
+    <tbody>
+      <tr><th scope="row">민수</th><td>24,000원</td></tr>
+      <tr><th scope="row">지연</th><td>30,250원</td></tr>
+      <tr><th scope="row">영희</th><td>45,250원</td></tr>
+      <tr><th scope="row">지훈</th><td>45,250원</td></tr>
+    </tbody>
+    <tfoot><tr><th scope="row">총무가 받을 돈</th><td>144,750원</td></tr></tfoot>
+  </table>
+
+  <h2 id="problem">1. 문제</h2>
+  <p>동아리, 팀플, 친구 모임에서 총무를 맡은 사람을 위해 만들었습니다.</p>
+  <h4>차수마다 온 사람이 다릅니다</h4>
+  <p>빠진 사람을 가려 가며 나누다 보면 계산이 번거롭습니다.</p>
+  <table>
+    <thead><tr><th scope="col">차수</th><th scope="col">온 사람</th><th scope="col">빠진 사람</th></tr></thead>
+    <tbody>
+      <tr><td>1차 삼겹살</td><td>민수, 지연, 영희, 지훈, 총무</td><td>없음</td></tr>
+      <tr><td>2차 카페</td><td>지연, 영희, 지훈, 총무</td><td>민수</td></tr>
+      <tr><td>3차 노래방</td><td>영희, 지훈</td><td>민수, 지연, 총무</td></tr>
+    </tbody>
+  </table>
+  <h4>공지도 총무 혼자 씁니다</h4>
+  <p>계산이 끝나도 누가 얼마를 보내야 하는지 글로 써서 단체 채팅방에 알려야 합니다.</p>
+
+  <h2 id="features">2. 주요 기능</h2>
+  <p>모임이 끝난 뒤 아래 순서대로 씁니다. 사진의 모임은 지어낸 "동아리 송년회"이고, 총무는 하늘입니다. 사진을 누르면 크게 볼 수 있습니다.</p>
+
+  <h3 id="load">2.1 모임 불러오기</h3>
+  <p>정산을 시작할 때 nice_meet 웹에서 시간과 장소를 확정한 모임을 가져옵니다. 웹 서버가 켜져 있어야 합니다.</p>
+  <ol class="run">
+    <li>정산표 위의 <b>모임 불러오기</b>를 누릅니다.</li>
+    <li>모임 코드와 총무 PIN을 넣고 <b>불러오기</b>를 누릅니다.</li>
+  </ol>
+  <p>모임 이름, 날짜, 장소, 참여자가 나옵니다. 이름을 다시 적지 않아도 됩니다.</p>
+  <a class="shot" href="images/load.png"><img src="images/load.png" width="751" height="300" alt="불러온 모임 화면. 동아리 송년회, 날짜와 장소, 참여자 하늘, 민지, 도윤이 보입니다."></a>
+
+  <h3 id="talk">2.2 말로 지출 넣기</h3>
+  <p>쓴 돈을 차수별로 나눌 때 씁니다.</p>
+  <ol class="run">
+    <li>채팅에 쓴 곳, 금액, 참여한 사람을 말합니다. 예: "1차 치킨 45,000원 전원, 2차 카페 10,000원 전원, 3차 노래방 20,000원 민지 제외하고 정산해 줘"</li>
+    <li>정리한 내용과 정산표를 확인합니다. 틀린 곳이 있으면 다시 말해 고칩니다.</li>
+  </ol>
+  <p>빠진 사람에게는 그 돈을 나누지 않습니다. 명단에 없는 이름이나 애매한 말은 되묻습니다.</p>
+  <a class="shot" href="images/chat.png"><img src="images/chat.png" width="778" height="313" alt="지출 세 건을 말하자 총무 비서가 항목마다 금액과 참여자를 정리해 답한 화면"></a>
+  <a class="shot" href="images/receipt.png"><img src="images/receipt.png" width="340" height="611" alt="정산표 화면. 민지 18,334원, 도윤 28,334원, 총무가 받을 돈 46,668원"></a>
+
+  <h3 id="notice">2.3 공지문 만들기</h3>
+  <p>정산 결과를 단체 채팅방에 알릴 때 씁니다.</p>
+  <ol class="run">
+    <li>정산표 아래의 <b>공지문 보기</b>를 누릅니다.</li>
+    <li><b>글 복사</b>를 누르고 채팅방에 붙여 넣습니다.</li>
+  </ol>
+  <p>쓴 돈과 사람마다 보낼 돈이 정리된 글이 나옵니다.</p>
+  <a class="shot" href="images/notice.png"><img src="images/notice.png" width="558" height="436" alt="공지문 화면. 쓴 돈과 보낼 돈을 정리한 글과 글 복사 버튼이 보입니다."></a>
+
+  <h3 id="send">2.4 nice_meet 웹으로 보내기</h3>
+  <p>참여자가 웹에서 자기가 낼 돈을 보게 할 때 씁니다.</p>
+  <ol class="run">
+    <li>정산표 아래의 <b>nice_meet 웹으로 보내기</b>를 누릅니다.</li>
+    <li>금액을 확인하고 총무 PIN을 넣은 뒤 <b>보내기</b>를 누릅니다.</li>
+  </ol>
+  <p>참여자는 웹의 "내 정산 보기"에서 낼 돈을 확인합니다.</p>
+  <a class="shot" href="images/send.png"><img src="images/send.png" width="438" height="396" alt="보내기 전 확인 화면. 사람마다 낼 돈과 총무 PIN 입력칸이 보입니다."></a>
+  <a class="shot" href="images/web-mine.png"><img src="images/web-mine.png" width="468" height="326" alt="nice_meet 웹의 내 정산 보기. 민지를 고르자 낼 금액 18,334원과 미입금 표시가 나옵니다."></a>
+
+  <h3 id="account">2.5 계좌번호 저장하기</h3>
+  <p>참여자가 돈을 보낼 계좌를 웹에 알릴 때 씁니다.</p>
+  <ol class="run">
+    <li>채팅에 "계좌 카카오뱅크 3333-01-1234567"처럼 은행 이름과 번호를 적습니다. "계좌 등록할게"라고만 적어도 됩니다.</li>
+    <li>확인 카드에서 번호를 보고 총무 PIN을 넣은 뒤 <b>저장</b>을 누릅니다.</li>
+  </ol>
+  <p>정산을 보낸 모임이면 웹의 "입금 계좌"에 번호가 나오고, 참여자는 복사해서 쓸 수 있습니다.</p>
+  <a class="shot" href="images/account.png"><img src="images/account.png" width="766" height="170" alt="입금 계좌를 저장할지 묻는 확인 카드. 계좌번호와 총무 PIN 입력칸이 보입니다."></a>
+  <a class="shot" href="images/web-account.png"><img src="images/web-account.png" width="468" height="135" alt="nice_meet 웹의 입금 계좌. 계좌번호와 계좌번호 복사 버튼이 보입니다."></a>
+  <p class="note">계좌번호가 든 글은 Claude에게 보내지 않고, 대화 기록과 파일에도 남기지 않습니다. 지출도 함께 적었다면 지출은 따로 다시 보내 주세요.</p>
+
+  <h3 id="paid">2.6 입금 상태 바꾸기</h3>
+  <p>정산을 웹으로 보낸 뒤, 돈을 보낸 사람이 있을 때 씁니다.</p>
+  <ol class="run">
+    <li>채팅에 "민지 입금 완료"라고 말합니다.</li>
+    <li>확인 카드에서 내용을 보고 총무 PIN을 넣은 뒤 <b>바꾸기</b>를 누릅니다.</li>
+  </ol>
+  <p>웹의 표시가 "입금 완료"로 바뀝니다. 잘못 바꿨으면 "민지 미입금"이라고 말합니다.</p>
+  <a class="shot" href="images/payment.png"><img src="images/payment.png" width="1240" height="208" alt="입금 상태를 바꿀지 묻는 확인 카드. 민지, 입금 완료라고 적혀 있습니다."></a>
+  <a class="shot" href="images/web-paid.png"><img src="images/web-paid.png" width="468" height="316" alt="nice_meet 웹의 정산 현황. 민지는 입금 완료, 도윤은 미입금으로 보입니다."></a>
+  <p class="note">실제 계좌에 돈이 들어왔는지는 확인하지 않습니다.</p>
+
+  <h3 id="won">2.7 1원 단위로 올려 계산합니다</h3>
+  <blockquote>10,000원 ÷ 3명 = 3,334원</blockquote>
+  <p>나누어떨어지지 않으면 1원 단위로 올려서, 총무가 모자란 돈을 떠안지 않습니다. 금액은 AI가 아니라 Python 코드가 계산합니다.</p>
+
+  <h2 id="run">3. 실행 방법</h2>
+  <p>총무 비서는 내 PC에서 켜는 앱입니다. Python 3.10 이상, Node.js, Claude Code가 필요하고 Claude Pro나 Max를 구독하고 있어야 합니다. Windows에서는 Git Bash에서 입력합니다.</p>
+  <ol class="run">
+    <li>코드를 내려받습니다.
+      <pre><code>git clone https://github.com/nxtcloud-edu/pknu-aiagent-team04.git
+cd pknu-aiagent-team04/acp</code></pre></li>
+    <li>nice_meet 웹 없이 먼저 써 보려면 예시 모임을 넣습니다.
+      <pre><code>cp ../contract/meeting-export.json workspace/meeting.json</code></pre>
+      nice_meet 웹을 쓴다면 이 단계는 건너뛰고, 앱을 켠 뒤 "모임 불러오기"를 누릅니다.</li>
+    <li>앱을 켭니다. 브라우저에서 <code>http://127.0.0.1:8765</code>가 열립니다.
+      <pre><code>python dashboard.py</code></pre></li>
+    <li>오른쪽 위 <b>설정</b>을 엽니다. claude 카드에서 <b>로그인</b>을 누르고, 로그인한 뒤 나온 코드를 붙여 넣어 <b>보내기</b>를 누릅니다. 그다음 <b>연결</b>을 누릅니다. 이미 로그인되어 있으면 <b>연결</b>만 누릅니다. "설치 안 됨"이 나오면 카드에 나온 프로그램을 설치하고 앱을 다시 켭니다.</li>
+    <li>채팅에 쓴 돈을 말합니다. 예: "1차 삼겹살 120,000원 전원, 2차 카페 25,000원 민수 제외". 예시 모임이라면 정산표에 총무가 받을 돈이 114,750원으로 나옵니다.</li>
+  </ol>
+  <p>끝낼 때는 Git Bash에서 Ctrl+C를 누릅니다.</p>
+
+  <h2 id="how">4. 구성</h2>
+  <p>ACP(Agent Client Protocol)는 앱과 AI 에이전트가 정해진 형식으로 대화하는 약속입니다. 총무 비서는 이 약속으로 Claude와 이야기합니다.</p>
+  <div class="talk">
+    <div class="ends"><b>총무 비서</b><b>Claude</b></div>
+    <ol>
+      <li>대화를 시작합니다 <code>session/new</code><i class="arrow" aria-hidden="true"></i></li>
+      <li>참여자 명단과 총무의 말을 보냅니다 <code>session/prompt</code><i class="arrow" aria-hidden="true"></i></li>
+      <li>파일을 쓰기 전에 허락을 구합니다 <code>session/request_permission</code><i class="arrow back" aria-hidden="true"></i></li>
+      <li>진행 상황과 답을 보냅니다 <code>session/update</code><i class="arrow back" aria-hidden="true"></i></li>
+    </ol>
+  </div>
+  <table>
+    <thead><tr><th scope="col">누가</th><th scope="col">하는 일</th></tr></thead>
+    <tbody>
+      <tr><td>Claude</td><td>말을 해석해 지출과 참여자, 입금한 사람을 정리합니다. 금액은 계산하지 않습니다.</td></tr>
+      <tr><td>Python 코드</td><td>금액을 계산하고 공지문을 만듭니다. 계좌번호도 Claude 대신 처리합니다.</td></tr>
+      <tr><td>총무</td><td>내용을 확인하고 웹으로 보냅니다.</td></tr>
+      <tr><td>nice_meet 웹</td><td>정산, 입금 계좌, 입금 상태를 모두에게 보여 줍니다.</td></tr>
+    </tbody>
+  </table>
+  <p class="note">총무 PIN과 계좌번호는 내 PC에 저장하지 않고 Claude에게도 보내지 않습니다.</p>
+
+  <h2 id="team">5. 팀</h2>
+  <p>부경대학교 AI 에이전트 심화교육 4팀입니다. 약속부터 정산까지 이어 주는 모임 플랫폼 nice_meet을 함께 만들었습니다.</p>
+  <table>
+    <thead><tr><th scope="col">이름</th><th scope="col">맡은 일</th></tr></thead>
+    <tbody>
+      <tr><td>박유진</td><td>총무 비서 (ACP)와 이 설명 페이지</td></tr>
+      <tr><td>이시연</td><td>nice_meet 웹 (3티어)과 웹 설명 페이지</td></tr>
+    </tbody>
+  </table>
+</main>
+
+<footer class="soft">
+  <p><a href="https://github.com/nxtcloud-edu/pknu-aiagent-team04">GitHub에서 코드 보기</a></p>
+  <p>화면에 나오는 이름, 모임, 계좌번호는 지어낸 것입니다.</p>
+</footer>
+
+<script>
+  // 목차: 지금 읽는 항목을 표시하고, 좁은 화면에서는 접어 둔다. 스크립트가 없어도 목차는 펼쳐진 채로 쓸 수 있다.
+  const toc = document.getElementById("toc");
+  const links = [...toc.querySelectorAll("nav a")];
+  const heads = links.map((a) => document.querySelector(a.hash));
+  const narrow = matchMedia("(max-width: 900px)");
+
+  function fold() { toc.open = !narrow.matches; }
+
+  function mark() {
+    const line = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 40;
+    let now = heads.findLastIndex((h) => h.getBoundingClientRect().top <= line);
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) now = heads.length - 1;   // 맨 아래면 마지막 항목
+    links.forEach((a, i) => i === now ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
+  }
+
+  for (const a of links) a.addEventListener("click", () => { if (narrow.matches) toc.open = false; });
+  narrow.addEventListener("change", fold);
+  addEventListener("scroll", mark, { passive: true });
+  addEventListener("resize", mark);
+  fold();
+  mark();
+</script>
 </body>
 </html>
