@@ -28,14 +28,14 @@ class TimeVoteTestCase(unittest.TestCase):
         data = res.get_json()
         self.code = data["meeting_code"]
         self.pin = data["pin"]
-        self.organizer_id = data["participant_id"]
+        self.organizer_token = data["participant_token"]
 
         res2 = self.client.post(
             f"/api/meetings/{self.code}/participants",
             json={"nickname": "민수"},
         )
         self.assertEqual(res2.status_code, 201)
-        self.minsu_id = res2.get_json()["participant_id"]
+        self.minsu_token = res2.get_json()["participant_token"]
 
     def tearDown(self):
         if os.path.exists(self.db_path):
@@ -45,14 +45,14 @@ class TimeVoteTestCase(unittest.TestCase):
         # 후보 시간 2개 추가
         s1 = self.client.post(
             f"/api/meetings/{self.code}/time-slots",
-            json={"participant_id": self.organizer_id, "slot_label": "2026-12-26 18:00"},
+            json={"participant_token": self.organizer_token, "slot_label": "2026-12-26 18:00"},
         )
         self.assertEqual(s1.status_code, 201)
         slot1_id = s1.get_json()["id"]
 
         s2 = self.client.post(
             f"/api/meetings/{self.code}/time-slots",
-            json={"participant_id": self.minsu_id, "slot_label": "2026-12-27 18:00"},
+            json={"participant_token": self.minsu_token, "slot_label": "2026-12-27 18:00"},
         )
         self.assertEqual(s2.status_code, 201)
         slot2_id = s2.get_json()["id"]
@@ -60,22 +60,22 @@ class TimeVoteTestCase(unittest.TestCase):
         # 중복 시간 추가 차단 (409)
         dup = self.client.post(
             f"/api/meetings/{self.code}/time-slots",
-            json={"participant_id": self.organizer_id, "slot_label": "2026-12-26 18:00"},
+            json={"participant_token": self.organizer_token, "slot_label": "2026-12-26 18:00"},
         )
         self.assertEqual(dup.status_code, 409)
 
-        # 잘못된 참여 번호 차단 (403)
-        bad_pid = self.client.put(
+        # 잘못된 참여 토큰 차단 (403)
+        bad_token = self.client.put(
             f"/api/meetings/{self.code}/votes",
-            json={"participant_id": 9999, "votes": [{"slot_id": slot1_id, "available": True}]},
+            json={"participant_token": "invalid-token", "votes": [{"slot_id": slot1_id, "available": True}]},
         )
-        self.assertEqual(bad_pid.status_code, 403)
+        self.assertEqual(bad_token.status_code, 403)
 
         # 총무: 1번 불가, 2번 가능
         v1 = self.client.put(
             f"/api/meetings/{self.code}/votes",
             json={
-                "participant_id": self.organizer_id,
+                "participant_token": self.organizer_token,
                 "votes": [
                     {"slot_id": slot1_id, "available": False},
                     {"slot_id": slot2_id, "available": True},
@@ -88,7 +88,7 @@ class TimeVoteTestCase(unittest.TestCase):
         v2 = self.client.put(
             f"/api/meetings/{self.code}/votes",
             json={
-                "participant_id": self.minsu_id,
+                "participant_token": self.minsu_token,
                 "votes": [
                     {"slot_id": slot1_id, "available": True},
                     {"slot_id": slot2_id, "available": True},
@@ -110,7 +110,7 @@ class TimeVoteTestCase(unittest.TestCase):
         v3 = self.client.put(
             f"/api/meetings/{self.code}/votes",
             json={
-                "participant_id": self.organizer_id,
+                "participant_token": self.organizer_token,
                 "votes": [
                     {"slot_id": slot1_id, "available": True},
                     {"slot_id": slot2_id, "available": False},
@@ -125,7 +125,7 @@ class TimeVoteTestCase(unittest.TestCase):
     def test_confirmed_meeting_blocks_changes(self):
         s1 = self.client.post(
             f"/api/meetings/{self.code}/time-slots",
-            json={"participant_id": self.organizer_id, "slot_label": "2026-12-26 18:00"},
+            json={"participant_token": self.organizer_token, "slot_label": "2026-12-26 18:00"},
         )
         slot1_id = s1.get_json()["id"]
 
@@ -143,7 +143,7 @@ class TimeVoteTestCase(unittest.TestCase):
         # 확정 후 후보 시간 추가 차단 (409)
         add_after = self.client.post(
             f"/api/meetings/{self.code}/time-slots",
-            json={"participant_id": self.organizer_id, "slot_label": "2026-12-28 18:00"},
+            json={"participant_token": self.organizer_token, "slot_label": "2026-12-28 18:00"},
         )
         self.assertEqual(add_after.status_code, 409)
 
@@ -151,7 +151,7 @@ class TimeVoteTestCase(unittest.TestCase):
         vote_after = self.client.put(
             f"/api/meetings/{self.code}/votes",
             json={
-                "participant_id": self.minsu_id,
+                "participant_token": self.minsu_token,
                 "votes": [{"slot_id": slot1_id, "available": True}],
             },
         )
@@ -161,14 +161,14 @@ class TimeVoteTestCase(unittest.TestCase):
         # 장소 후보 2개 추가
         p1 = self.client.post(
             f"/api/meetings/{self.code}/places",
-            json={"participant_id": self.organizer_id, "place_name": "대연동 OO삼겹살"},
+            json={"participant_token": self.organizer_token, "place_name": "대연동 OO삼겹살"},
         )
         self.assertEqual(p1.status_code, 201)
         place1_id = p1.get_json()["id"]
 
         p2 = self.client.post(
             f"/api/meetings/{self.code}/places",
-            json={"participant_id": self.minsu_id, "place_name": "경성대 XX카페"},
+            json={"participant_token": self.minsu_token, "place_name": "경성대 XX카페"},
         )
         self.assertEqual(p2.status_code, 201)
         place2_id = p2.get_json()["id"]
@@ -176,7 +176,7 @@ class TimeVoteTestCase(unittest.TestCase):
         # 중복 장소 차단 (409)
         dup = self.client.post(
             f"/api/meetings/{self.code}/places",
-            json={"participant_id": self.organizer_id, "place_name": "대연동 OO삼겹살"},
+            json={"participant_token": self.organizer_token, "place_name": "대연동 OO삼겹살"},
         )
         self.assertEqual(dup.status_code, 409)
 
@@ -184,21 +184,21 @@ class TimeVoteTestCase(unittest.TestCase):
         self.assertEqual(
             self.client.put(
                 f"/api/meetings/{self.code}/place-votes",
-                json={"participant_id": self.organizer_id, "place_id": place1_id, "voted": True},
+                json={"participant_token": self.organizer_token, "place_id": place1_id, "voted": True},
             ).status_code,
             200,
         )
         self.assertEqual(
             self.client.put(
                 f"/api/meetings/{self.code}/place-votes",
-                json={"participant_id": self.minsu_id, "place_id": place1_id, "voted": True},
+                json={"participant_token": self.minsu_token, "place_id": place1_id, "voted": True},
             ).status_code,
             200,
         )
         self.assertEqual(
             self.client.put(
                 f"/api/meetings/{self.code}/place-votes",
-                json={"participant_id": self.minsu_id, "place_id": place2_id, "voted": True},
+                json={"participant_token": self.minsu_token, "place_id": place2_id, "voted": True},
             ).status_code,
             200,
         )
@@ -224,21 +224,21 @@ class TimeVoteTestCase(unittest.TestCase):
         self.assertEqual(
             self.client.post(
                 f"/api/meetings/{self.code}/time-slots",
-                json={"participant_id": self.organizer_id, "slot_label": "2026-12-28 18:00"},
+                json={"participant_token": self.organizer_token, "slot_label": "2026-12-28 18:00"},
             ).status_code,
             409,
         )
         self.assertEqual(
             self.client.post(
                 f"/api/meetings/{self.code}/places",
-                json={"participant_id": self.organizer_id, "place_name": "새 장소"},
+                json={"participant_token": self.organizer_token, "place_name": "새 장소"},
             ).status_code,
             409,
         )
         self.assertEqual(
             self.client.put(
                 f"/api/meetings/{self.code}/place-votes",
-                json={"participant_id": self.minsu_id, "place_id": place1_id, "voted": False},
+                json={"participant_token": self.minsu_token, "place_id": place1_id, "voted": False},
             ).status_code,
             409,
         )

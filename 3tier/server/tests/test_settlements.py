@@ -312,6 +312,78 @@ class SettlementTestCase(unittest.TestCase):
             )
             self.assertEqual(res.status_code, 400, f"Expected 400 for {payload}")
 
+    def test_bank_account_and_payment_toggle(self):
+        # 정산 먼저 등록
+        payload = {
+            "expenses": [
+                {
+                    "item": "1차",
+                    "total_amount": 20000,
+                    "targets": ["민수", "총무"],
+                    "per_person_amount": 10000,
+                }
+            ],
+            "member_summary": [
+                {"name": "민수", "total_due": 10000, "paid": False},
+                {"name": "총무", "total_due": 10000, "paid": True},
+            ],
+        }
+        self.assertEqual(
+            self.client.post(
+                f"/api/meetings/{self.code}/settlement",
+                headers={"X-Meeting-Pin": self.pin},
+                json=payload,
+            ).status_code,
+            200,
+        )
+
+        # 계좌번호 저장 (틀린 PIN -> 403, 맞는 PIN -> 200)
+        wrong_pin = "0000" if self.pin != "0000" else "9999"
+        self.assertEqual(
+            self.client.patch(
+                f"/api/meetings/{self.code}/bank-account",
+                headers={"X-Meeting-Pin": wrong_pin},
+                json={"bank_account": "카카오뱅크 3333-01-1234567"},
+            ).status_code,
+            403,
+        )
+        acc = self.client.patch(
+            f"/api/meetings/{self.code}/bank-account",
+            headers={"X-Meeting-Pin": self.pin},
+            json={"bank_account": "카카오뱅크 3333-01-1234567"},
+        )
+        self.assertEqual(acc.status_code, 200)
+        self.assertEqual(acc.get_json()["bank_account"], "카카오뱅크 3333-01-1234567")
+
+        # 총무 본인 입금 상태 변경 차단 -> 400
+        org_pay = self.client.patch(
+            f"/api/meetings/{self.code}/payments",
+            headers={"X-Meeting-Pin": self.pin},
+            json={"name": "총무", "paid": False},
+        )
+        self.assertEqual(org_pay.status_code, 400)
+
+        # 민수 입금 완료로 변경 -> 200
+        pay_true = self.client.patch(
+            f"/api/meetings/{self.code}/payments",
+            headers={"X-Meeting-Pin": self.pin},
+            json={"name": "민수", "paid": True},
+        )
+        self.assertEqual(pay_true.status_code, 200)
+        members = {m["name"]: m for m in pay_true.get_json()["member_summary"]}
+        self.assertTrue(members["민수"]["paid"])
+        self.assertEqual(pay_true.get_json()["bank_account"], "카카오뱅크 3333-01-1234567")
+
+        # 민수 미입금으로 되돌리기 -> 200
+        pay_false = self.client.patch(
+            f"/api/meetings/{self.code}/payments",
+            headers={"X-Meeting-Pin": self.pin},
+            json={"name": "민수", "paid": False},
+        )
+        self.assertEqual(pay_false.status_code, 200)
+        members_after = {m["name"]: m for m in pay_false.get_json()["member_summary"]}
+        self.assertFalse(members_after["민수"]["paid"])
+
 
 if __name__ == "__main__":
     unittest.main()

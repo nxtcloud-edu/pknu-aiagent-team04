@@ -27,20 +27,20 @@ def _clean(value, max_len):
 @bp.post("/api/meetings/<code>/time-slots")
 def add_time_slot(code):
     body = request.get_json(silent=True) or {}
-    participant_id = body.get("participant_id")
+    participant_token = _clean(body.get("participant_token"), 64)
     slot_label = _clean(body.get("slot_label"), 50)
 
-    if not _is_int(participant_id):
-        return _error("참여 번호가 필요합니다.", 403)
+    if participant_token is None:
+        return _error("참여 토큰이 필요합니다.", 403)
     if slot_label is None:
         return _error("후보 시간을 1~50자로 적어 주세요.", 400)
 
     try:
-        slot_id = db.add_time_slot(code, participant_id, slot_label)
+        slot_id = db.add_time_slot(code, participant_token, slot_label)
     except db.MeetingConfirmed:
         return _error("이미 확정된 모임이라 후보 시간을 추가할 수 없습니다.", 409)
     except db.InvalidParticipant:
-        return _error("참여 번호가 올바르지 않습니다.", 403)
+        return _error("참여 토큰이 올바르지 않습니다.", 403)
     except db.DuplicateTimeSlot:
         return _error("이미 등록된 시간입니다.", 409)
 
@@ -52,11 +52,11 @@ def add_time_slot(code):
 @bp.put("/api/meetings/<code>/votes")
 def save_votes(code):
     body = request.get_json(silent=True) or {}
-    participant_id = body.get("participant_id")
+    participant_token = _clean(body.get("participant_token"), 64)
     raw_votes = body.get("votes")
 
-    if not _is_int(participant_id):
-        return _error("참여 번호가 필요합니다.", 403)
+    if participant_token is None:
+        return _error("참여 토큰이 필요합니다.", 403)
     if not isinstance(raw_votes, list) or not raw_votes:
         return _error("투표할 시간 목록을 보내 주세요.", 400)
 
@@ -71,11 +71,11 @@ def save_votes(code):
         parsed_votes.append((slot_id, available))
 
     try:
-        saved = db.save_time_votes(code, participant_id, parsed_votes)
+        saved = db.save_time_votes(code, participant_token, parsed_votes)
     except db.MeetingConfirmed:
         return _error("이미 확정된 모임이라 투표를 바꿀 수 없습니다.", 409)
     except db.InvalidParticipant:
-        return _error("참여 번호가 올바르지 않습니다.", 403)
+        return _error("참여 토큰이 올바르지 않습니다.", 403)
     except db.InvalidTimeSlot:
         return _error("존재하지 않는 후보 시간입니다.", 400)
 
@@ -87,20 +87,20 @@ def save_votes(code):
 @bp.post("/api/meetings/<code>/places")
 def add_place(code):
     body = request.get_json(silent=True) or {}
-    participant_id = body.get("participant_id")
+    participant_token = _clean(body.get("participant_token"), 64)
     place_name = _clean(body.get("place_name"), 100)
 
-    if not _is_int(participant_id):
-        return _error("참여 번호가 필요합니다.", 403)
+    if participant_token is None:
+        return _error("참여 토큰이 필요합니다.", 403)
     if place_name is None:
         return _error("후보 장소를 1~100자로 적어 주세요.", 400)
 
     try:
-        place_id = db.add_place(code, participant_id, place_name)
+        place_id = db.add_place(code, participant_token, place_name)
     except db.MeetingConfirmed:
         return _error("이미 확정된 모임이라 후보 장소를 추가할 수 없습니다.", 409)
     except db.InvalidParticipant:
-        return _error("참여 번호가 올바르지 않습니다.", 403)
+        return _error("참여 토큰이 올바르지 않습니다.", 403)
     except db.DuplicatePlace:
         return _error("이미 등록된 장소입니다.", 409)
 
@@ -112,21 +112,21 @@ def add_place(code):
 @bp.put("/api/meetings/<code>/place-votes")
 def save_place_vote(code):
     body = request.get_json(silent=True) or {}
-    participant_id = body.get("participant_id")
+    participant_token = _clean(body.get("participant_token"), 64)
     place_id = body.get("place_id")
     voted = body.get("voted")
 
-    if not _is_int(participant_id):
-        return _error("참여 번호가 필요합니다.", 403)
+    if participant_token is None:
+        return _error("참여 토큰이 필요합니다.", 403)
     if not _is_int(place_id) or not isinstance(voted, bool):
         return _error("place_id와 voted(true/false)를 확인해 주세요.", 400)
 
     try:
-        ok = db.save_place_vote(code, participant_id, place_id, voted)
+        ok = db.save_place_vote(code, participant_token, place_id, voted)
     except db.MeetingConfirmed:
         return _error("이미 확정된 모임이라 투표를 바꿀 수 없습니다.", 409)
     except db.InvalidParticipant:
-        return _error("참여 번호가 올바르지 않습니다.", 403)
+        return _error("참여 토큰이 올바르지 않습니다.", 403)
     except db.InvalidPlace:
         return _error("존재하지 않는 후보 장소입니다.", 400)
 

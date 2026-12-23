@@ -18,7 +18,9 @@ CREATE TABLE IF NOT EXISTS participants (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     meeting_code  VARCHAR(12) NOT NULL,
     nickname      VARCHAR(30) NOT NULL,
+    token         VARCHAR(64),
     UNIQUE (meeting_code, nickname),
+    UNIQUE (token),
     FOREIGN KEY (meeting_code) REFERENCES meetings (code)
 );
 

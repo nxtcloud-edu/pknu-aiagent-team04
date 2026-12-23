@@ -31,30 +31,30 @@ export function joinMeeting(code, nickname) {
   return request("POST", "/api/meetings/" + encodeURIComponent(code) + "/participants", { nickname });
 }
 
-export function addTimeSlot(code, participantId, slotLabel) {
+export function addTimeSlot(code, participantToken, slotLabel) {
   return request("POST", "/api/meetings/" + encodeURIComponent(code) + "/time-slots", {
-    participant_id: participantId,
+    participant_token: participantToken,
     slot_label: slotLabel,
   });
 }
 
-export function saveTimeVotes(code, participantId, votes) {
+export function saveTimeVotes(code, participantToken, votes) {
   return request("PUT", "/api/meetings/" + encodeURIComponent(code) + "/votes", {
-    participant_id: participantId,
+    participant_token: participantToken,
     votes,
   });
 }
 
-export function addPlace(code, participantId, placeName) {
+export function addPlace(code, participantToken, placeName) {
   return request("POST", "/api/meetings/" + encodeURIComponent(code) + "/places", {
-    participant_id: participantId,
+    participant_token: participantToken,
     place_name: placeName,
   });
 }
 
-export function savePlaceVote(code, participantId, placeId, voted) {
+export function savePlaceVote(code, participantToken, placeId, voted) {
   return request("PUT", "/api/meetings/" + encodeURIComponent(code) + "/place-votes", {
-    participant_id: participantId,
+    participant_token: participantToken,
     place_id: placeId,
     voted,
   });
@@ -81,4 +81,22 @@ export function exportMeeting(code, pin) {
 export function getSettlement(code, name) {
   const query = name ? "?name=" + encodeURIComponent(name) : "";
   return request("GET", "/api/meetings/" + encodeURIComponent(code) + "/settlement" + query);
+}
+
+export function updateBankAccount(code, pin, bankAccount) {
+  return request(
+    "PATCH",
+    "/api/meetings/" + encodeURIComponent(code) + "/bank-account",
+    { bank_account: bankAccount },
+    { "X-Meeting-Pin": pin }
+  );
+}
+
+export function updatePayment(code, pin, name, paid) {
+  return request(
+    "PATCH",
+    "/api/meetings/" + encodeURIComponent(code) + "/payments",
+    { name, paid },
+    { "X-Meeting-Pin": pin }
+  );
 }
