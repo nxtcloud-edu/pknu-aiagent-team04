@@ -1,6 +1,6 @@
 // nice_meet 웹 서버 API를 부르는 함수. 형식은 contract/API.md를 따릅니다.
 // 서버 주소를 바꾸려면 index.html에서 api.js보다 먼저 window.API_BASE를 정합니다.
-const API_BASE = window.API_BASE || "http://127.0.0.1:8080";
+const API_BASE = "http://3.86.116.43";
 
 async function request(method, path, body, extraHeaders) {
   const options = { method, headers: { ...(extraHeaders || {}) } };
