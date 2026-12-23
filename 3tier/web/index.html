@@ -50,6 +50,8 @@
     <section id="view-join" hidden>
       <h2 id="join-title"></h2>
       <p>총무: <span id="join-organizer"></span></p>
+      <div class="meet-layout">
+        <div class="meet-side">
       <h3>참여자</h3>
       <ul id="participants"></ul>
 
@@ -72,8 +74,6 @@
       </div>
       <p id="join-error" class="error" role="alert"></p>
 
-      <p id="confirmed-time-banner" class="confirmed-banner" hidden></p>
-
       <details id="export-details" class="confirm-details" hidden>
         <summary class="confirm-summary">총무 비서용 결과 내보내기</summary>
         <div id="export-section" class="slot-form">
@@ -89,6 +89,49 @@
           <textarea id="export-preview" readonly rows="8" hidden></textarea>
         </div>
       </details>
+
+      <div id="confirm-section" hidden>
+        <details id="confirm-details" class="confirm-details">
+          <summary class="confirm-summary">시간·장소 최종 확정 (총무)</summary>
+          <p id="confirm-empty-hint" class="muted" hidden>먼저 시간 후보와 장소 후보를 1개 이상 등록해 주세요.</p>
+          <form id="confirm-form" class="slot-form">
+            <label>확정 시간
+              <select id="confirm-time" required></select>
+            </label>
+            <label>확정 장소
+              <select id="confirm-place" required></select>
+            </label>
+            <label>총무 PIN (4자리)
+              <input id="confirm-pin" type="password" inputmode="numeric" maxlength="4" required placeholder="4자리 숫자">
+            </label>
+            <button id="confirm-submit" type="submit">최종 확정하기</button>
+            <p id="confirm-error" class="error" role="alert"></p>
+          </form>
+        </details>
+      </div>
+
+      <details id="admin-settlement-details" class="confirm-details">
+        <summary class="confirm-summary">총무 관리 (계좌번호 · 입금 체크)</summary>
+        <div class="slot-form">
+          <label>총무 PIN (4자리)
+            <input id="admin-pin" type="password" inputmode="numeric" maxlength="4" placeholder="4자리 숫자">
+          </label>
+          <form id="admin-account-form">
+            <label>입금 계좌번호
+              <input id="admin-bank-account" maxlength="100" required placeholder="예: 카카오뱅크 3333-01-1234567">
+            </label>
+            <button type="submit">계좌번호 저장</button>
+            <span id="admin-account-msg" class="muted"></span>
+          </form>
+          <h4>입금 체크</h4>
+          <p id="admin-payments-empty" class="muted">정산이 등록되면 입금 체크를 할 수 있습니다.</p>
+          <ul id="admin-payments-list" class="slot-list"></ul>
+          <p id="admin-error" class="error" role="alert"></p>
+        </div>
+      </details>
+        </div>
+        <div class="meet-main">
+      <p id="confirmed-time-banner" class="confirmed-banner" hidden></p>
 
       <div id="settlement-section" hidden>
         <h3>정산 현황</h3>
@@ -158,45 +201,8 @@
       </div>
       </details>
 
-      <div id="confirm-section" hidden>
-        <details id="confirm-details" class="confirm-details">
-          <summary class="confirm-summary">시간·장소 최종 확정 (총무)</summary>
-          <p id="confirm-empty-hint" class="muted" hidden>먼저 시간 후보와 장소 후보를 1개 이상 등록해 주세요.</p>
-          <form id="confirm-form" class="slot-form">
-            <label>확정 시간
-              <select id="confirm-time" required></select>
-            </label>
-            <label>확정 장소
-              <select id="confirm-place" required></select>
-            </label>
-            <label>총무 PIN (4자리)
-              <input id="confirm-pin" type="password" inputmode="numeric" maxlength="4" required placeholder="4자리 숫자">
-            </label>
-            <button id="confirm-submit" type="submit">최종 확정하기</button>
-            <p id="confirm-error" class="error" role="alert"></p>
-          </form>
-        </details>
-      </div>
-
-      <details id="admin-settlement-details" class="confirm-details">
-        <summary class="confirm-summary">총무 관리 (계좌번호 · 입금 체크)</summary>
-        <div class="slot-form">
-          <label>총무 PIN (4자리)
-            <input id="admin-pin" type="password" inputmode="numeric" maxlength="4" placeholder="4자리 숫자">
-          </label>
-          <form id="admin-account-form">
-            <label>입금 계좌번호
-              <input id="admin-bank-account" maxlength="100" required placeholder="예: 카카오뱅크 3333-01-1234567">
-            </label>
-            <button type="submit">계좌번호 저장</button>
-            <span id="admin-account-msg" class="muted"></span>
-          </form>
-          <h4>입금 체크</h4>
-          <p id="admin-payments-empty" class="muted">정산이 등록되면 입금 체크를 할 수 있습니다.</p>
-          <ul id="admin-payments-list" class="slot-list"></ul>
-          <p id="admin-error" class="error" role="alert"></p>
         </div>
-      </details>
+      </div>
     </section>
   </main>
   <script type="module" src="js/meeting.js"></script>
