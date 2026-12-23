@@ -114,8 +114,9 @@ nice_meet (저장소 pknu-aiagent-team04)
 │  │  ├─ __init__.py                      폴더 표시 파일
 │  │  ├─ settlement.py                    정산 계산
 │  │  ├─ notice.py                        공지문 만들기
+│  │  ├─ account.py                       채팅에 적은 계좌번호 찾기
 │  │  ├─ payments.py                      채팅으로 말한 입금 상태 검사
-│  │  └─ web_link.py                      모임 불러오기, 정산과 입금 상태 보내기
+│  │  └─ web_link.py                      모임 불러오기, 정산, 입금 상태, 계좌번호 보내기
 │  ├─ dashboard.py                        앱 서버. 이 파일로 실행합니다
 │  ├─ app/
 │  │  └─ static/                          앱 화면 (index.html, style.css, app.js)

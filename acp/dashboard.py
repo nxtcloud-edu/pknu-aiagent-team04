@@ -5,7 +5,7 @@
 
 서버는 JSON API만 낸다. 화면(app/static/)은 그 API를 부르는 클라이언트다.
 하는 일: 엔진 목록과 로그인, 엔진 연결(한 번에 하나), 대화 하나, 허락 카드, 모임 불러오기, 정산표, 공지문,
-정산을 웹으로 보내기, 입금 상태 바꾸기.
+정산을 웹으로 보내기, 입금 상태 바꾸기, 총무 계좌번호 저장하기.
 custom/의 파일(이름과 색, 업무, 허락 규칙)은 custom_loader.py가 읽어 잇는다.
 대화 기록은 conversations.py가 conversations/에 파일로 남긴다.
 """
@@ -27,7 +27,7 @@ import custom_loader
 import engines
 from conversations import ConversationError, ConversationStore
 from engines import EngineError
-from features import notice, payments, settlement, web_link
+from features import account, notice, payments, settlement, web_link
 
 ROOT = pathlib.Path(__file__).parent
 STATIC = ROOT / "app" / "static"
@@ -503,6 +503,46 @@ class Platform:
         self.log.add(type="payments")
         return {"state": "none"}
 
+    # ---- 채팅으로 총무 계좌번호 저장하기 ----
+
+    def ask_account(self, text):
+        """계좌번호를 저장하려는 말이면 확인 카드에 보일 내용을, 아니면 None을 돌려준다.
+
+        계좌번호는 화면에만 돌려준다. 엔진, 사건, 대화 기록, 파일에 남기지 않는다.
+        """
+        value = account.find(str(text or ""))
+        if value is None:
+            return None
+        meeting = self._account_meeting()
+        return {"state": "account", "account": value, "title": meeting["title"],
+                "meeting_code": meeting["meeting_code"]}
+
+    def _account_meeting(self):
+        try:
+            meeting = json.loads((self.workspace / "meeting.json").read_text(encoding="utf-8"))
+            return {"title": meeting["title"], "meeting_code": meeting["meeting_code"]}
+        except (OSError, ValueError, KeyError, TypeError):
+            raise ApiError(409, "모임 정보가 없습니다. 먼저 모임을 불러온 뒤 계좌번호를 저장해 주세요.")
+
+    def save_account(self, pin, value, meeting_code):
+        """확인 카드의 계좌번호를 웹에 저장한다. PIN과 계좌번호는 요청에만 쓰고 남기지 않는다.
+
+        meeting_code는 총무가 카드에서 본 모임이고, 그 뒤에 모임이 바뀌었는지 보는 데만 쓴다.
+        """
+        meeting = self._account_meeting()
+        if meeting_code != meeting["meeting_code"]:
+            raise ApiError(409, "모임이 바뀌어서 저장하지 않았습니다. 계좌번호를 채팅에 다시 적어 주세요.")
+        try:
+            web_link.save_account(meeting["meeting_code"], account.check(value), pin)
+        except ValueError as error:
+            raise ApiError(400, str(error))
+        except web_link.WebError as error:
+            raise ApiError(error.status, str(error))
+        note = f"nice_meet 웹에 입금 계좌를 저장했습니다: {meeting['title']}"
+        self._record(self.conversation()["id"], {"role": "note", "text": note})
+        self.log.add(type="note", text=note)
+        return {"state": "saved"}
+
     def _open(self, conversation_id, engine, history):
         """엔진 세션을 새로 연다. 첫 질문에 붙일 플랫폼 안내에 앞의 대화(history)를 넣는다."""
         preamble = custom_loader.preamble(self.custom, history)
@@ -681,7 +721,13 @@ def make_handler(platform):
                 if parts == ["api", "connect"]:
                     platform.connect(body.get("engine"))
                     return self.send_json(202, {"ok": True})
+                if parts == ["api", "account"]:
+                    return self.send_json(200, platform.save_account(body.get("pin"), body.get("account"),
+                                                                     body.get("meeting_code")))
                 if parts == ["api", "prompt"]:
+                    asked = platform.ask_account(body.get("text"))
+                    if asked:   # 계좌번호가 든 말은 엔진에 보내지 않는다
+                        return self.send_json(200, asked)
                     platform.prompt(body.get("text"))
                     return self.send_json(202, {"ok": True})
                 if len(parts) == 3 and parts[:2] == ["api", "permissions"] and parts[2].isdigit():

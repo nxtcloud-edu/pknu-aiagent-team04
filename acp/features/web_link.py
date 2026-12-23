@@ -1,11 +1,11 @@
-"""nice_meet 웹과 잇는 곳. 확정한 모임을 가져와 workspace/meeting.json에 저장하고, 정산 결과와 입금 상태를 보낸다.
+"""nice_meet 웹과 잇는 곳. 확정한 모임을 가져와 workspace/meeting.json에 저장하고, 정산 결과, 입금 상태, 입금 계좌를 보낸다.
 
 형식은 ../contract/API.md를 따른다.
 
 - 웹 서버의 주소는 환경변수 NICE_MEET_API로 바꾼다(.env에 적어도 된다). 없으면 내 PC의 http://127.0.0.1:8080이다.
 - PIN은 요청 헤더로만 보낸다. 주소, 파일, 대화, 오류 글에 넣지 않는다.
 - 다른 모임으로 바꿀 때 앞 모임의 지출은 지우지 않고 workspace/이전모임-<코드>-<시각>/에 옮긴다.
-- 보내는 정산은 ../contract/settlement.json의 모양이다. PIN과 계좌번호는 넣지 않는다.
+- 보내는 정산은 ../contract/settlement.json의 모양이다. PIN과 계좌번호는 넣지 않는다. 계좌번호는 save_account로 따로 보낸다.
 """
 
 import datetime
@@ -137,6 +137,18 @@ def change_payment(code, change, pin):
         paid = None
     if paid is not change["paid"]:
         raise WebError("웹에서 입금 상태가 바뀌었는지 확인하지 못했습니다. 웹의 정산 현황을 확인하세요.")
+
+
+def save_account(code, value, pin):
+    """총무의 입금 계좌를 웹에 저장하고, 정말 저장됐는지 본다. 정산을 보내기 전에도 된다. 실패하면 WebError."""
+    try:
+        saved = _ask_web("PATCH", str(code or ""), "bank-account", str(pin or "").strip(), {"bank_account": value})
+    except WebError as error:
+        if error.unknown in (404, 405):
+            raise WebError("이 웹 서버에는 계좌번호를 저장하는 기능이 아직 없습니다. 웹 서버를 최신 코드로 다시 켜 주세요.") from None
+        raise
+    if not isinstance(saved, dict) or saved.get("bank_account") != value:
+        raise WebError("웹에 계좌번호가 저장됐는지 확인하지 못했습니다. 웹의 입금 계좌를 확인하세요.")
 
 
 def check_meeting(data, code):

@@ -2,7 +2,7 @@
 
 총무가 AI 에이전트에게 말로 부탁해 모임 정산과 공지를 끝내는 앱입니다. 총무의 PC에서 실행하고, 엔진은 Claude를 씁니다.
 
-> 지금은 "모임 불러오기"로 nice_meet 웹에서 확정한 모임을 가져오고, 쓴 돈을 채팅으로 말하면 정산표가 나오고, 정산표로 공지문(`workspace/notice.html`과 채팅방에 붙여 넣을 글)을 만들고, 확인한 정산을 "nice_meet 웹으로 보내기"로 웹에 보내고, "지연 입금 완료"처럼 말해 웹의 입금 상태를 바꿉니다. 만들 기능은 [계획/계획서.md](../계획/계획서.md)에 있습니다.
+> 지금은 "모임 불러오기"로 nice_meet 웹에서 확정한 모임을 가져오고, 쓴 돈을 채팅으로 말하면 정산표가 나오고, 정산표로 공지문(`workspace/notice.html`과 채팅방에 붙여 넣을 글)을 만들고, 확인한 정산을 "nice_meet 웹으로 보내기"로 웹에 보내고, "지연 입금 완료"처럼 말해 웹의 입금 상태를 바꾸고, 채팅에 적은 계좌번호를 웹에 저장합니다. 만들 기능은 [계획/계획서.md](../계획/계획서.md)에 있습니다.
 
 수업 예제 [acp-starter](https://github.com/nxtcloud-edu/acp-starter)에서 시작했습니다. 아래의 엔진, API, 안전 모드 설명은 예제의 것입니다. 예제는 Claude 말고 Kiro와 Codex도 연결할 수 있어 함께 적혀 있습니다.
 
@@ -11,9 +11,10 @@
 1. 이 폴더(`acp/`)에서 `python dashboard.py`를 실행합니다. 브라우저에서 `http://127.0.0.1:8765`가 열립니다.
 2. 오른쪽 위 "설정"을 열고 claude 카드에서 "로그인"을 누르고 화면에 나온 코드를 넣은 뒤 "연결"을 누릅니다.
 3. 정산표 위의 "모임 불러오기"를 누르고 nice_meet 웹의 모임 코드와 총무 PIN을 넣습니다. 웹 서버가 켜져 있어야 하고, 시간과 장소를 확정한 모임만 가져올 수 있습니다.
-4. 쓴 돈을 채팅으로 말해 정산표가 나오면, 아래의 "nice_meet 웹으로 보내기"를 누릅니다. 금액을 확인하고 총무 PIN을 넣어 "보내기"를 누르면 참여자가 웹의 "내 정산 보기"에서 볼 수 있습니다. 다시 보내면 새 내용으로 바뀌고, 금액이 달라진 사람은 미입금으로 돌아갑니다. 계좌번호는 보내지 않습니다. 웹의 총무 화면에서 넣습니다.
+4. 쓴 돈을 채팅으로 말해 정산표가 나오면, 아래의 "nice_meet 웹으로 보내기"를 누릅니다. 금액을 확인하고 총무 PIN을 넣어 "보내기"를 누르면 참여자가 웹의 "내 정산 보기"에서 볼 수 있습니다. 다시 보내면 새 내용으로 바뀌고, 금액이 달라진 사람은 미입금으로 돌아갑니다. 계좌번호는 정산과 함께 보내지 않고 따로 저장합니다(6번).
 5. 입금한 사람이 있으면 "지연 입금 완료"처럼 채팅으로 말합니다. 입력칸 위에 확인 카드가 나오면 내용을 보고 총무 PIN을 넣어 "바꾸기"를 누릅니다. 잘못 바꿨으면 "지연 미입금"이라고 말합니다. 정산을 웹에 보낸 뒤에만 되고, 실제 계좌에 돈이 들어왔는지는 확인하지 않습니다.
-6. 끝낼 때는 터미널에서 Ctrl+C를 누릅니다.
+6. 입금받을 계좌는 "계좌 카카오뱅크 3333-01-1234567"처럼 채팅에 적습니다. "계좌 등록할게"라고만 적어도 됩니다. 입력칸 위의 확인 카드에서 은행 이름과 번호를 보고 총무 PIN을 넣어 "저장"을 누르면 웹의 "입금 계좌"에 나옵니다. 정산을 보내기 전에도 됩니다. 계좌번호가 든 글은 AI에게 보내지 않고, 대화 기록과 파일에도 남기지 않습니다.
+7. 끝낼 때는 터미널에서 Ctrl+C를 누릅니다.
 
 웹 서버의 주소는 `http://127.0.0.1:8080`입니다. 다른 곳에 있으면 `acp/.env`에 `NICE_MEET_API=http://주소`를 적고 앱을 다시 켭니다. 웹 서버 없이 정산만 해 보려면 `cp ../contract/meeting-export.json workspace/meeting.json`으로 예시 모임을 넣습니다.
 
@@ -87,7 +88,7 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 
 | 파일 | 하는 일 |
 |---|---|
-| `features/` | 우리가 더하는 기능: 정산 계산(`settlement.py`), 공지문(`notice.py`), 입금 상태 확인(`payments.py`), 웹과 주고받기(`web_link.py`) |
+| `features/` | 우리가 더하는 기능: 정산 계산(`settlement.py`), 공지문(`notice.py`), 입금 상태 확인(`payments.py`), 채팅의 계좌번호 찾기(`account.py`), 웹과 주고받기(`web_link.py`) |
 | `custom/brand.json` | 앱 이름, 한 줄 소개, 강조색 |
 | `custom/업무.md` | 엔진에게 먼저 알리는 내 업무와 규칙. 어느 엔진으로 연결해도 같은 글이 갑니다 |
 | `custom/rules.py` | 허락 규칙. `decide(request)`가 `"allow"`, `"deny"`, `"ask"`를 돌려줍니다 |
@@ -157,12 +158,13 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 | `POST /api/settlement/send` `{"pin", "settlement"}` | 지금 정산을 다시 계산해 nice_meet 웹에 보냅니다. `settlement`는 확인 카드에서 본 정산(`GET /api/settlement`의 것)이고, 그 뒤에 바뀌었는지 보는 데만 씁니다 | `{"state": "sent", "title"}`. 정산이 바뀌었거나 보낼 정산이 없거나 답을 쓰는 중이면 `409`이고 보내지 않습니다. 웹 서버의 오류는 `POST /api/meeting`과 같습니다 |
 | `GET /api/payments` | 총무의 확인을 기다리는 입금 상태. 엔진이 쓴 `workspace/payments.json`을 검사합니다 | `{"state"}`. `ready`이면 `meeting_code`, `title`, `changes`(`[{"name", "paid"}]`), `error`이면 `message`. 없으면 `none` |
 | `POST /api/payments` `{"pin", "checked"}` | 그 상태를 nice_meet 웹에서 바꿉니다. `checked`는 확인 카드에서 본 내용(`GET /api/payments`의 것)입니다. 한 사람씩 보내고, 실패하면 멈추고 남은 사람만 `payments.json`에 남깁니다 | `{"state": "changed", "changes"}`. 내용이 달라졌거나 바꿀 것이 없거나 답을 쓰는 중이면 `409`. 웹 서버의 오류는 `POST /api/meeting`과 같습니다 |
+| `POST /api/account` `{"pin", "account", "meeting_code"}` | 확인 카드의 계좌번호를 nice_meet 웹에 저장합니다. `meeting_code`는 카드에서 본 모임입니다. PC에는 남기지 않습니다 | `{"state": "saved"}`. 비었거나 100자를 넘거나 숫자가 없으면 `400`, 모임이 없거나 바뀌었으면 `409`. 웹 서버의 오류는 `POST /api/meeting`과 같습니다 |
 | `DELETE /api/payments` | 확인을 기다리는 입금 상태를 지웁니다. 웹은 바뀌지 않습니다 | `{"state": "none"}`. 답을 쓰는 중이면 `409` |
 | `POST /api/notice` | 지금 정산표로 공지문을 만들어 `workspace/notice.html`에 저장합니다. 답이 끝날 때도 저장합니다 | `{"state", "text", "html"}`. 정산표가 없으면 `state`만(`error`이면 `message`도) 오고, 옛 `notice.html`은 지웁니다 |
 | `GET /api/conversation` | 지금 대화. 메시지의 꼴은 `conversations.py` 머리에 있습니다 | `{"id", "engine", "created", "updated", "messages"}` |
 | `POST /api/conversation/new` | 새 대화. 엔진 세션을 닫습니다 | `201`. 답을 쓰는 중이면 `409` |
 | `POST /api/connect` `{"engine"}` | 엔진 연결. 엔진을 바꾸면 앞의 대화를 새 엔진에 넘깁니다 | `202`. 없는 엔진은 `400`, 답을 쓰는 중이면 `409` |
-| `POST /api/prompt` `{"text"}` | 질문 보내기. 연결하지 않았으면 대화의 엔진으로 연결합니다. 답은 사건으로 옵니다 | `202`. 빈 글은 `400`, 답을 쓰거나 연결하는 중이면 `409` |
+| `POST /api/prompt` `{"text"}` | 질문 보내기. 연결하지 않았으면 대화의 엔진으로 연결합니다. 답은 사건으로 옵니다. 계좌번호를 저장하려는 말이면 엔진에 보내지 않고 확인 카드에 보일 내용을 돌려줍니다 | `202`. 계좌번호이면 `200`과 `{"state": "account", "account", "title", "meeting_code"}`, 모임이 없으면 `409`. 빈 글은 `400`, 답을 쓰거나 연결하는 중이면 `409` |
 | `POST /api/permissions/{번호}` `{"allow": true}` | 허락 카드에 답하기 | `200`. 기다리는 요청이 없으면 `404` |
 | `GET /api/events?after={번호}` | 그 번호 뒤의 사건. 새 사건이 없으면 15초까지 기다립니다 | `{"events", "last", "epoch", "state", "engine"}`. `epoch`가 바뀌면 서버를 다시 켠 것이므로 `/api/state`부터 다시 읽습니다 |
 | `POST /api/login/{엔진}` | 로그인 시작. 진행은 사건 `login`으로 옵니다 | `202`. 이미 로그인했으면 `409`, 터미널로 하는 엔진은 `400` |

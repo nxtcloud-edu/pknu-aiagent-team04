@@ -1,4 +1,4 @@
-"""가짜 웹 서버로 모임 불러오기, 정산 보내기, 입금 상태 바꾸기를 확인한다. 실제 웹 서버와 엔진을 부르지 않는다.
+"""가짜 웹 서버로 모임 불러오기, 정산 보내기, 입금 상태 바꾸기, 계좌번호 저장하기를 확인한다. 실제 웹 서버와 엔진을 부르지 않는다.
 
 실행: python -m unittest discover tests
 """
@@ -20,7 +20,7 @@ from unittest import mock
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
 
 import dashboard  # noqa: E402
-from features import payments, settlement, web_link  # noqa: E402
+from features import account, payments, settlement, web_link  # noqa: E402
 
 PIN = "7391"
 MEETING = {"meeting_code": "abc123", "title": "종강 모임", "confirmed_time": "2026-12-26 18:00",
@@ -39,11 +39,11 @@ class FakeWeb(BaseHTTPRequestHandler):
         self.reply()
 
     def do_PATCH(self):
-        """입금 상태를 바꾼다. server.patch가 있으면 그 이름에서 그 답을 돌려준다."""
+        """입금 상태나 계좌번호를 바꾼다. server.patch가 있으면 그 이름에서 그 답을 돌려준다."""
         raw = self.rfile.read(int(self.headers["Content-Length"]))
         self.server.sent.append((self.path, self.headers.get("X-Meeting-Pin"), raw))
         change = json.loads(raw)
-        self.server.answer = self.server.patch.get(change["name"]) or (200, {"member_summary": [change]}, {})
+        self.server.answer = self.server.patch.get(change.get("name")) or (200, {"member_summary": [change], **change}, {})
         self.reply()
 
     def do_GET(self):
@@ -398,6 +398,67 @@ class WebLinkTest(unittest.TestCase):
         self.assertEqual(self.load("new777", replace=True)[0], 200)
         self.assertEqual(payments.pending(self.workspace), {"state": "none"})
         self.assertEqual(self.web.sent, [])
+
+    # ---- 채팅으로 총무 계좌번호 저장하기 ----
+
+    def save_account(self, pin=PIN, value="카카오뱅크 3333-01-1234567", code="abc123"):
+        return self.post("account", {"pin": pin, "account": value, "meeting_code": code})
+
+    def test_account_words_are_found_and_other_words_go_to_the_engine(self):
+        for text, expected in (
+                ("계좌 카카오뱅크 3333-01-1234567", "카카오뱅크 3333-01-1234567"),
+                ("내 계좌는 신한 110 123 456789 야", "신한 110 123 456789"),
+                ("3333011234567 카카오뱅크로 보내라고 해줘", "카카오뱅크 3333011234567"),
+                ("계좌번호 3333-01-1234567", "3333-01-1234567"),
+                ("3333-01-1234567", "3333-01-1234567"),
+                ("1차 치킨 45,000원 전원. 계좌는 국민은행 123456-01-123456", "국민은행 123456-01-123456"),
+                ("계좌 등록할게", ""), ("계좌번호 좀 바꿔줘", ""), ("총무 계좌를 추가하고 싶어", "")):
+            with self.subTest(text=text):
+                self.assertEqual(account.find(text), expected)
+        for text in ("1차 치킨 45,000원 전원", "지연 입금 완료", "지연이 계좌로 18334원 보냈어", "우리 하나 더 갔어 20000원",
+                     "2026-12-28 18:30에 지연이 계좌로 입금했어", "공연장 대관 100000000원", "총 100,000,000원을 계좌로 받았어"):
+            with self.subTest(text=text):
+                self.assertIsNone(account.find(text))
+
+    def test_account_is_not_sent_to_the_engine_and_is_saved_after_the_check(self):
+        self.write("meeting.json", MEETING)
+        with mock.patch.object(self.platform, "prompt") as prompt:
+            status, card = self.post("prompt", {"text": "계좌 카카오뱅크 3333-01-1234567"})
+        prompt.assert_not_called()
+        self.assertEqual((status, card), (200, {"state": "account", "account": "카카오뱅크 3333-01-1234567",
+                                                "title": "종강 모임", "meeting_code": "abc123"}))
+        self.assertEqual(self.web.sent, [])   # 누르기 전에는 웹이 바뀌지 않는다
+        self.assertEqual(self.save_account(), (200, {"state": "saved"}))
+        [(path, pin, raw)] = self.web.sent
+        self.assertEqual((path, pin), ("/api/meetings/abc123/bank-account", PIN))
+        self.assertEqual(json.loads(raw), {"bank_account": "카카오뱅크 3333-01-1234567"})
+        left = json.dumps(self.platform.log.events, ensure_ascii=False).encode() + b"".join(self.files().values())
+        self.assertIn("입금 계좌를 저장했습니다".encode(), left)
+        for secret in (b"1234567", PIN.encode()):
+            self.assertNotIn(secret, left)
+
+    def test_account_problems_are_explained(self):
+        status, body = self.post("prompt", {"text": "계좌 등록할게"})
+        self.assertEqual(status, 409)
+        self.assertIn("모임을 불러온", body["error"])
+        self.write("meeting.json", MEETING)
+        self.assertEqual(self.save_account(code="new777")[0], 409)
+        for value in ("", "  ", None, "카카오뱅크", "1" * 101):
+            with self.subTest(value=value):
+                self.assertEqual(self.save_account(value=value)[0], 400)
+        self.assertEqual(self.save_account(pin="12")[0], 400)
+        self.assertEqual(self.web.sent, [])
+        for answer, status, words in (((403, {"error": "PIN이 맞지 않습니다."}, {}), 403, "PIN이 맞지"),
+                                      ((404, b"<html>", {}), 502, "최신 코드"),
+                                      ((200, {"bank_account": "다른 번호"}, {}), 502, "확인하지 못했습니다"),
+                                      ((200, [], {}), 502, "확인하지 못했습니다")):
+            with self.subTest(words=words):
+                self.web.patch = {None: answer}
+                code, body = self.save_account()
+                self.assertEqual(code, status)
+                self.assertIn(words, body["error"])
+        self.use_api("http://127.0.0.1:1")
+        self.assertIn("연결하지 못했습니다", self.save_account()[1]["error"])
 
 
 if __name__ == "__main__":
