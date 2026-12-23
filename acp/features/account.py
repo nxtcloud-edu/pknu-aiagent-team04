@@ -12,8 +12,14 @@ MAX_LENGTH = 100   # ../contract/API.md의 약속
 NUMBER = re.compile(r"(?<![\d,])\d(?:[ -]?\d){7,}(?![\d,]|\s*[원만])")
 BANK = re.compile(r"(?:[가-힣A-Za-z]*(?:은행|뱅크|금고|증권)|농협|국민|신한|우리|하나|기업|수협|신협|우체국|토스|카카오|케이|부산|경남|대구|광주|전북|제주|SC제일|씨티|KB|NH|IBK)", re.I)
 DATE = re.compile(r"20\d\d-\d{1,2}-\d{1,2}(?![\d-])")
-# "계좌 등록할게"처럼 번호 없이 저장해 달라는 말
-WANT = re.compile(r"계좌(?:\s*번호)?(?:를|을|도)?\s*(?:좀\s*)?(?:등록|저장|추가|입력|변경|수정|바꾸|바꿔|바꿀|넣)")
+# "계좌 등록할게", "계좌번호 새로 설정할래", "등록할래 계좌"처럼 번호 없이 저장해 달라는 말. "계좌로 보냈어", "계좌이체"는 아니다.
+NOUN = r"(?:계좌|통장)(?:\s*번호)?"
+VERB = (r"(?:등록|저장|추가|입력|변경|수정|설정|세팅|셋팅|지정|교체|기입|바꾸|바꿔|바꿀|바꾼|넣을|넣어|넣고|넣자|넣기|올리|올려|올릴|"
+        r"정하|정할|적을|적어|적고|고치|고쳐|고칠|알려\s*줄)")
+FILLER = r"(?:(?:좀|다시|새로|새|하나|지금|이제|먼저|웹에|웹에다|여기|여기에)\s*)*"
+WANT = re.compile(rf"{NOUN}(?:를|을|도|부터)?\s*{FILLER}{VERB}"
+                  rf"|{VERB}[가-힣]*(?:\s*(?:싶어|싶은데|줘|주세요))?[,.!~\s]*(?:내|제|총무|입금)?\s*{NOUN}(?:\s*있어)?\s*[.!~]*$"
+                  rf"|^\s*(?:내|제|총무|입금)?\s*{NOUN}\s*[.!~]*$")
 
 
 def find(text):
@@ -23,7 +29,7 @@ def find(text):
     if match:
         before, after = BANK.findall(text[:match.start()]), BANK.findall(text[match.end():])
         bank = before[-1] if before else after[0] if after else ""
-        if bank or "계좌" in text or match.group() == text.strip():   # 번호만 적어도 AI에게 보내지 않는다
+        if bank or re.search("계좌|통장", text) or match.group() == text.strip():   # 번호만 적어도 AI에게 보내지 않는다
             return f"{bank} {match.group()}".strip()
     return "" if WANT.search(text) else None
 
