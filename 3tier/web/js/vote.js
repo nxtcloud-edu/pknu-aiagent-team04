@@ -3,9 +3,13 @@ import {
   addPlace,
   addTimeSlot,
   confirmMeeting,
+  deletePlace,
+  deleteTimeSlot,
   exportMeeting,
   savePlaceVote,
   saveTimeVotes,
+  updatePlace,
+  updateTimeSlot,
 } from "./api.js";
 
 const $ = (id) => document.getElementById(id);
@@ -96,6 +100,71 @@ async function handlePlaceVote(placeId, voted) {
   } catch (err) {
     setPlaceError(err.message);
   }
+}
+
+// 총무 전용 수정/삭제 버튼. localStorage에 PIN이 있는 브라우저에서만 보입니다.
+// 서버가 X-Meeting-Pin으로 다시 확인하므로 버튼은 편의 기능일 뿐입니다.
+async function runAdminAction(action, setError) {
+  setError("");
+  try {
+    await action();
+    if (refreshCallback) await refreshCallback(currentMeeting.meeting_code);
+  } catch (err) {
+    setError(err.message);
+  }
+}
+
+function makeAdminButtons(editLabel, onEdit, onDelete) {
+  const box = document.createElement("div");
+  box.className = "card-admin";
+  const edit = document.createElement("button");
+  edit.type = "button";
+  edit.className = "vote-btn mini-btn";
+  edit.textContent = "수정";
+  edit.setAttribute("aria-label", `${editLabel} 수정`);
+  edit.addEventListener("click", onEdit);
+  const del = document.createElement("button");
+  del.type = "button";
+  del.className = "vote-btn mini-btn";
+  del.textContent = "삭제";
+  del.setAttribute("aria-label", `${editLabel} 삭제`);
+  del.addEventListener("click", onDelete);
+  box.append(edit, del);
+  return box;
+}
+
+function slotAdminButtons(slot) {
+  const code = currentMeeting.meeting_code;
+  const pin = currentMine.pin;
+  return makeAdminButtons(
+    slot.slot_label,
+    () => {
+      const next = window.prompt("새 후보 시간 (예: 2026-12-26 18:00)", slot.slot_label);
+      if (next === null || !next.trim() || next.trim() === slot.slot_label) return;
+      runAdminAction(() => updateTimeSlot(code, pin, slot.id, next.trim()), setVoteError);
+    },
+    () => {
+      if (!window.confirm(`후보 시간 "${slot.slot_label}"을(를) 지울까요? 이 시간의 투표도 함께 지워집니다.`)) return;
+      runAdminAction(() => deleteTimeSlot(code, pin, slot.id), setVoteError);
+    }
+  );
+}
+
+function placeAdminButtons(place) {
+  const code = currentMeeting.meeting_code;
+  const pin = currentMine.pin;
+  return makeAdminButtons(
+    place.place_name,
+    () => {
+      const next = window.prompt("새 후보 장소", place.place_name);
+      if (next === null || !next.trim() || next.trim() === place.place_name) return;
+      runAdminAction(() => updatePlace(code, pin, place.id, next.trim()), setPlaceError);
+    },
+    () => {
+      if (!window.confirm(`후보 장소 "${place.place_name}"을(를) 지울까요? 이 장소의 투표도 함께 지워집니다.`)) return;
+      runAdminAction(() => deletePlace(code, pin, place.id), setPlaceError);
+    }
+  );
 }
 
 export function initTimeVote(onRefresh) {
@@ -266,6 +335,9 @@ function renderPlaces(meeting, mine, isConfirmed) {
       li.append(actions);
     }
 
+    if (mine && mine.pin && !isConfirmed) {
+      li.append(placeAdminButtons(place));
+    }
     list.append(li);
   }
 }
@@ -383,6 +455,9 @@ export function renderTimeVote(meeting, mine) {
         li.append(actions);
       }
 
+      if (mine && mine.pin && !isConfirmed) {
+        li.append(slotAdminButtons(slot));
+      }
       list.append(li);
     }
   }

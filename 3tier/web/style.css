@@ -400,3 +400,6 @@ form > button[type="submit"] { width: 100%; margin-right: 0; }
 @media (min-width: 1400px) {
   :root { --main-w: 1240px; }
 }
+/* ---- 총무 전용 후보 수정·삭제 버튼 ---- */
+.card-admin { display: flex; gap: 8px; margin-top: 8px; }
+.mini-btn { min-height: 32px; padding: 2px 10px; font-size: 13px; color: var(--muted); }

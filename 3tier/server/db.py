@@ -378,6 +378,96 @@ def save_place_vote(code, participant_token, place_id, voted):
         conn.close()
 
 
+def _check_editable(conn, code):
+    """총무가 후보를 고치거나 지울 수 있는지 확인합니다. 모임이 없으면 None, 확정됐으면 MeetingConfirmed."""
+    meeting = conn.execute(
+        "SELECT confirmed_time, confirmed_place FROM meetings WHERE code = ?", (code,)
+    ).fetchone()
+    if meeting is None:
+        return None
+    if meeting["confirmed_time"] is not None or meeting["confirmed_place"] is not None:
+        raise MeetingConfirmed()
+    return True
+
+
+def update_time_slot(code, slot_id, slot_label):
+    """후보 시간 이름을 바꿉니다. 모임이 없으면 None, 없는 후보면 InvalidTimeSlot."""
+    conn = _connect()
+    try:
+        if _check_editable(conn, code) is None:
+            return None
+        try:
+            with conn:
+                cur = conn.execute(
+                    "UPDATE time_slots SET slot_label = ? WHERE id = ? AND meeting_code = ?",
+                    (slot_label, slot_id, code),
+                )
+        except sqlite3.IntegrityError:
+            raise DuplicateTimeSlot()
+        if cur.rowcount == 0:
+            raise InvalidTimeSlot()
+        return {"id": slot_id, "slot_label": slot_label}
+    finally:
+        conn.close()
+
+
+def delete_time_slot(code, slot_id):
+    """후보 시간과 그 투표를 지웁니다. 모임이 없으면 None, 없는 후보면 InvalidTimeSlot."""
+    conn = _connect()
+    try:
+        if _check_editable(conn, code) is None:
+            return None
+        with conn:
+            cur = conn.execute(
+                "DELETE FROM time_slots WHERE id = ? AND meeting_code = ?",
+                (slot_id, code),
+            )
+        if cur.rowcount == 0:
+            raise InvalidTimeSlot()
+        return True
+    finally:
+        conn.close()
+
+
+def update_place(code, place_id, place_name):
+    """후보 장소 이름을 바꿉니다. 모임이 없으면 None, 없는 후보면 InvalidPlace."""
+    conn = _connect()
+    try:
+        if _check_editable(conn, code) is None:
+            return None
+        try:
+            with conn:
+                cur = conn.execute(
+                    "UPDATE places SET place_name = ? WHERE id = ? AND meeting_code = ?",
+                    (place_name, place_id, code),
+                )
+        except sqlite3.IntegrityError:
+            raise DuplicatePlace()
+        if cur.rowcount == 0:
+            raise InvalidPlace()
+        return {"id": place_id, "place_name": place_name}
+    finally:
+        conn.close()
+
+
+def delete_place(code, place_id):
+    """후보 장소와 그 투표를 지웁니다. 모임이 없으면 None, 없는 후보면 InvalidPlace."""
+    conn = _connect()
+    try:
+        if _check_editable(conn, code) is None:
+            return None
+        with conn:
+            cur = conn.execute(
+                "DELETE FROM places WHERE id = ? AND meeting_code = ?",
+                (place_id, code),
+            )
+        if cur.rowcount == 0:
+            raise InvalidPlace()
+        return True
+    finally:
+        conn.close()
+
+
 def verify_pin(code, pin):
     """PIN을 확인하고 5번 틀리면 10분 동안 잠급니다. 모임이 없으면 False."""
     now_dt = datetime.now()
