@@ -15,10 +15,10 @@
 | 구조 | 3티어, 클라우드(AWS) | ACP, 총무의 PC |
 | 쓰는 사람 | 모임 사람 모두 | 총무 한 명 |
 | 하는 일 | 시간·장소 투표, 정산 현황, 입금 상태 | 말로 한 지출을 정산표와 공지문으로 정리 |
-| 서비스 주소 | (배포 후 적기) | `http://127.0.0.1:8765` (앱을 켠 PC에서만) |
+| 서비스 주소 | [nice_meet 열기](http://pknu-aiagent-16-s3.s3-website-us-east-1.amazonaws.com) | `http://127.0.0.1:8765` (앱을 켠 PC에서만) |
 | 설명 페이지 | (배포 후 적기) | [총무 비서 소개](http://pknu-aiagent-09-nice-meet.s3-website-us-east-1.amazonaws.com) |
 
-> 지금은 개발 중입니다. 아래 기능은 만들 목표이며, 완성되면 체크합니다.
+> 완성하고 확인한 기능에 체크합니다.
 
 ## 기능
 
@@ -38,6 +38,7 @@
 - [x] 공지문 `notice.html` 만들기
 - [x] "nice_meet 웹으로 보내기" 버튼으로 정산 결과 자동 전송하기
 - [x] 채팅으로 입금 상태 바꾸기
+- [x] 채팅으로 총무 계좌번호 저장하기
 
 ## 두 서비스가 이어지는 방법
 
@@ -95,8 +96,8 @@ nice_meet (저장소 pknu-aiagent-team04)
 │  │     ├─ api.js                        서버 API 부르기
 │  │     ├─ meeting.js                    모임 만들기와 참여
 │  │     ├─ vote.js                       시간·장소 투표
-│  │     ├─ settlement.js                 내 정산 보기 (만들 예정)
-│  │     └─ admin.js                      총무 관리 화면 (만들 예정)
+│  │     ├─ settlement.js                 내 정산 보기
+│  │     └─ admin.js                      총무 관리 화면
 │  ├─ server/                             서버
 │  │  ├─ app.py                           서버 시작
 │  │  ├─ db.py                            DB 연결
@@ -106,8 +107,9 @@ nice_meet (저장소 pknu-aiagent-team04)
 │  │  │  ├─ __init__.py                   폴더 표시 파일
 │  │  │  ├─ meetings.py                   모임 만들기, 보기, 참여
 │  │  │  ├─ votes.py                      시간·장소 투표
-│  │  │  └─ settlements.py                정산, 입금 체크 (만들 예정)
+│  │  │  └─ settlements.py                정산, 입금 체크
 │  │  └─ tests/
+│  │     ├─ test_settlements.py           정산 테스트
 │  │     └─ test_votes.py                 투표 테스트
 │  └─ db/                                 DB
 │     └─ schema.sql                       DB 테이블
@@ -143,7 +145,7 @@ nice_meet (저장소 pknu-aiagent-team04)
 │  [설명 페이지]
 ├─ pages/
 │  ├─ 3tier/                              nice_meet 웹 소개, 담당 이시연 (만들 예정)
-│  └─ acp/                                총무 비서 소개, 담당 박유진 (만들 예정)
+│  └─ acp/                                총무 비서 소개, 담당 박유진
 │
 │  [함께 쓰는 약속과 설정]
 ├─ contract/
