@@ -247,8 +247,10 @@ class Platform:
             thread.start()
         for thread in threads:
             thread.join()
+        installed = {name: self.install_checker(config) for name, config in configs.items()}
         return {"engines": [{"name": name,
-                             "installed": self.install_checker(config),
+                             "installed": installed[name],
+                             "missing": [] if installed[name] else config.missing(),
                              "loggedIn": results.get(name),
                              "loginMode": config.login_mode,
                              "loginCommand": " ".join(config.login),

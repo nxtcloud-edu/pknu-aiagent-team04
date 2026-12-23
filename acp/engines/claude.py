@@ -31,6 +31,8 @@ class ClaudeEngine(AcpEngine):
     logout = ["claude", "auth", "logout"]
     status = ["claude", "auth", "status"]
     login_mode = "code"
+    needs = {"npx": ("Node.js", "https://nodejs.org"),
+             "claude": ("Claude Code CLI", "https://code.claude.com/docs/ko/setup")}
 
     def session_meta(self):
         return {"claudeCode": {"options": {"settingSources": [], "settings": dict(SETTINGS)}}}

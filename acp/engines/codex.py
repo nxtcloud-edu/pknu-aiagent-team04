@@ -40,6 +40,8 @@ class CodexEngine(AcpEngine):
     logout = ["codex", "logout"]
     status = ["codex", "login", "status"]
     login_mode = "device"
+    needs = {"npx": ("Node.js", "https://nodejs.org"),
+             "codex": ("Codex CLI", "https://developers.openai.com/codex/cli")}
 
     @classmethod
     def sandbox_env(cls):

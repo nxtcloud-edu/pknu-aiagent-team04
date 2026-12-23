@@ -32,6 +32,7 @@ class KiroEngine(AcpEngine):
     login = ["kiro-cli", "login"]
     status = ["kiro-cli", "whoami"]
     login_mode = "terminal"
+    needs = {"kiro-cli": ("Kiro CLI", "https://kiro.dev/docs/getting-started/installation/")}
 
     @classmethod
     def prepare_home(cls, home):

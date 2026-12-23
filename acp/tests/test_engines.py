@@ -230,6 +230,25 @@ class EngineHomeTest(unittest.TestCase):
         self.assertEqual(lines[-2:], ["[mcp_servers.x]", 'web_search = "keep"'])
 
 
+class EngineInstallTest(unittest.TestCase):
+    def missing(self, engine, *absent):
+        with mock.patch.object(base.shutil, "which", lambda c: None if c in absent else c):
+            names = [p["name"] for p in engine.missing()]
+            self.assertEqual(engine.installed(), not names)
+            return names
+
+    def test_missing_names_only_absent_programs(self):
+        self.assertEqual(self.missing(ClaudeEngine), [])
+        self.assertEqual(self.missing(ClaudeEngine, "claude"), ["Claude Code CLI"])
+        self.assertEqual(self.missing(ClaudeEngine, "npx"), ["Node.js"])
+        self.assertEqual(self.missing(ClaudeEngine, "npx", "claude"), ["Node.js", "Claude Code CLI"])
+
+    def test_command_without_guide_shows_its_own_name(self):
+        class Odd(ClaudeEngine):
+            needs = {}
+        self.assertEqual(self.missing(Odd, "claude"), ["claude"])
+
+
 class EngineRegistryTest(unittest.TestCase):
     def test_three_engines_in_order(self):
         self.assertEqual(engines.names(), ["kiro", "claude", "codex"])

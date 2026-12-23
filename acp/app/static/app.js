@@ -126,6 +126,7 @@ function renderEngines() {
     head.append(el("b", "", e.name), el("span", "badge " + tone, text));
     card.append(head);
     if (e.name === current) card.append(el("p", "muted small", "이 대화의 엔진"));
+    if (!e.installed) card.append(installGuide(e.missing));
 
     const actions = el("div", "actions");
     const connected = e.name === S.engine && (S.state === "ready" || S.state === "busy");
@@ -144,6 +145,26 @@ function renderEngines() {
     if (S.login[e.name]) card.append(loginBox(e.name, S.login[e.name]));
     list.append(card);
   }
+}
+
+// 설치 안내: 이 PC에 없는 프로그램과 설치 방법 링크를 보여 준다.
+function installGuide(missing) {
+  const box = el("div", "small");
+  box.append(el("p", "", "이 엔진을 쓰려면 아래 프로그램을 먼저 설치하세요."));
+  for (const program of missing) {
+    const line = el("p");
+    line.append(el("b", "", program.name));
+    if (program.url) {
+      const link = el("a", "", "설치 방법 보기");
+      link.href = program.url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      line.append(" ", link);
+    }
+    box.append(line);
+  }
+  box.append(el("p", "muted", "설치한 뒤 Git Bash를 새로 열고 총무 비서를 다시 켜세요."));
+  return box;
 }
 
 // 로그인 상자: 주소(와 기기 코드)를 보여 주고, 코드 방식이면 받은 코드를 붙여 넣는다.

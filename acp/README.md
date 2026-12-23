@@ -28,6 +28,8 @@
 | Claude | Node.js(`npx` 포함), [Claude Code](https://code.claude.com/docs) (`claude` 명령) | Claude Pro·Max 구독 |
 | Codex | Node.js(`npx` 포함), [Codex CLI](https://developers.openai.com/codex/cli) (`codex` 명령) | ChatGPT 구독 |
 
+설치하지 않은 프로그램이 있으면 "설정" 창의 엔진 카드에 "설치 안 됨"과 함께 이름과 설치 방법 링크가 나옵니다. 설치한 뒤에는 Git Bash를 새로 열고 총무 비서를 다시 켭니다.
+
 Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습니다. 버전은 `engines/claude.py`와 `engines/codex.py`에 고정했습니다.
 
 ## 로그인
@@ -148,7 +150,7 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 | 요청 | 하는 일 | 응답 |
 |---|---|---|
 | `GET /api/brand` | 이름, 한 줄 소개, 색 | `{"name", "tagline", "accent"}` |
-| `GET /api/engines` | 엔진 목록, 설치·로그인 상태, 로그인 방식 | `{"engines": [{"name", "installed", "loggedIn", "loginMode", "loginCommand", "canLogout"}]}` |
+| `GET /api/engines` | 엔진 목록, 설치·로그인 상태, 로그인 방식 | `{"engines": [{"name", "installed", "missing": [{"name", "url"}], "loggedIn", "loginMode", "loginCommand", "canLogout"}]}` |
 | `GET /api/state` | 지금 연결 상태와 답을 쓰는 중인 차례의 사건. 화면을 처음 열 때 부릅니다 | `{"state", "engine", "conversation", "live", "last", "epoch"}` |
 | `POST /api/meeting` `{"code", "pin", "replace"}` | nice_meet 웹에서 확정한 모임을 가져와 `workspace/meeting.json`에 저장합니다. 다른 모임으로 바꿀 때는 `replace`가 `true`여야 합니다 | `{"state": "loaded", "meeting", "changed", "archived"}`. 다른 모임이면 먼저 `{"state": "confirm", "title", "current", "expenses"}`가 오고 아무것도 바꾸지 않습니다. 웹 서버의 `400`, `403`, `404`, `409`, `429`는 그대로 전하고, 연결하지 못하면 `502`, 답을 쓰는 중이면 `409` |
 | `GET /api/settlement` | 정산표. 작업 폴더의 파일로 계산합니다 | `{"state"}`. `ready`이면 `settlement`(`../contract/settlement.json`의 꼴)와 `totals`(`charged`, `to_collect`), `no_expenses`이면 `title`, `organizer`, `participants`, `error`이면 `message`. 모임이 없으면 `no_meeting` |
